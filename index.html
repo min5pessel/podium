@@ -2090,9 +2090,9 @@ function doPost(e) {
         initDiv.textContent = (currentSession.fullName || 'U').split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase();
       }
 
-      // Tombol khusus Admin / Co-Admin / Kepala Madrasah
+      // Panel Pengelola Madrasah HANYA tampil untuk Super Admin (hilang total bagi Guru, Co-Admin, & Kepala Madrasah)
       const isManager = ['admin', 'coadmin', 'kepala_madrasah'].includes(role);
-      el('nav-admin_panel')?.classList.toggle('hidden', !isManager);
+      el('nav-admin_panel')?.classList.toggle('hidden', role !== 'admin');
       el('btnAddOfficialAnnouncement')?.classList.toggle('hidden', !isManager);
       el('btnManageUniformSchedule')?.classList.toggle('hidden', !['admin', 'coadmin'].includes(role));
       el('btnBroadcastUniformWa')?.classList.toggle('hidden', !['admin', 'coadmin'].includes(role));
@@ -2197,6 +2197,7 @@ function doPost(e) {
 
     function switchMainView(view) {
       const views = ['dashboard', 'reguler', 'jurnal', 'calendar', 'ekskul', 'ai_tools', 'berkas', 'admin_panel'];
+      if (view === 'admin_panel' && currentSession?.role !== 'admin') view = 'dashboard';
       currentMainView = views.includes(view) ? view : 'dashboard';
       views.forEach(v => {
         el('view-' + v)?.classList.toggle('hidden', v !== currentMainView);
@@ -3690,7 +3691,10 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
     let adminSelectedMasterClassId = null;
 
     function renderAdminPanel() {
-      if (currentSession?.role !== 'admin') return;
+      if (currentSession?.role !== 'admin') {
+        el('view-admin_panel')?.classList.add('hidden');
+        return;
+      }
       const mClasses = sharedMadrasahData.masterClasses || [];
       if (adminSelectedMasterClassId && !mClasses.some(c => c.id === adminSelectedMasterClassId)) {
         adminSelectedMasterClassId = null;
