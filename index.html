@@ -257,7 +257,7 @@
         <button type="button" onclick="openHelpChatModal()" id="nav-hubungi_admin" class="nav-btn w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium text-emerald-100 hover:bg-emerald-900/70 hover:text-white">
           <span class="flex items-center gap-3">
             <i data-lucide="message-circle-question" class="w-4 h-4 text-amber-300"></i>
-            <span>Chat / Hubungi Admin</span>
+            <span>Hubungi Admin</span>
           </span>
           <span id="sidebarChatUnreadBadge" class="hidden px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">0</span>
         </button>
@@ -1470,17 +1470,17 @@
   </div>
 
 
-  <!-- MODAL CHAT / HUBUNGI ADMIN JIKA ADA KENDALA -->
+  <!-- MODAL HUBUNGI ADMIN / PESAN MASUK ADMIN -->
   <div id="helpChatModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b pb-3">
         <h3 class="font-bold text-slate-900 flex items-center gap-2">
           <i data-lucide="message-circle-question" class="w-4 h-4 text-emerald-700"></i>
-          <span>Chat / Hubungi Admin Madrasah</span>
+          <span id="helpChatModalTitle">Hubungi Admin Madrasah</span>
         </h3>
         <button type="button" onclick="closeModal('helpChatModal')" class="text-slate-400">✕</button>
       </div>
-      <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs">
+      <div id="helpChatWaBanner" class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs">
         <div>
           <p class="font-bold text-emerald-950">Butuh respon cepat via WhatsApp?</p>
           <p id="adminWaContactInfo" class="text-[11px] text-emerald-800">Terhubung langsung ke kontak Admin Madrasah.</p>
@@ -1489,15 +1489,18 @@
           <i data-lucide="send" class="w-3.5 h-3.5"></i> Chat WA Admin
         </button>
       </div>
-      <div id="helpChatMessagesList" class="space-y-2 max-h-60 overflow-y-auto custom-scrollbar p-2 bg-slate-50 rounded-xl border"></div>
-      <form onsubmit="sendHelpChatToAdmin(event)" class="space-y-2.5 text-xs">
+      <div id="helpChatMessagesList" class="space-y-2.5 max-h-80 overflow-y-auto custom-scrollbar p-2.5 bg-slate-50 rounded-xl border"></div>
+      <form id="helpChatSendForm" onsubmit="sendHelpChatToAdmin(event)" class="space-y-2.5 text-xs">
         <input type="text" id="helpChatSubjectInput" placeholder="Topik kendala (misal: Nilai, RPP AI, Akun, dll.)" class="w-full border rounded-xl px-3 py-2" />
         <textarea id="helpChatMessageInput" rows="3" required placeholder="Tuliskan kendala atau pertanyaan Anda untuk Admin..." class="w-full border rounded-xl p-2.5"></textarea>
         <div class="flex justify-end gap-2">
           <button type="button" onclick="closeModal('helpChatModal')" class="px-4 py-2 bg-slate-100 rounded-xl font-semibold">Tutup</button>
-          <button type="submit" class="px-4 py-2 bg-emerald-700 text-white rounded-xl font-bold">Kirim Pesan Kendala</button>
+          <button type="submit" id="btnSendHelpChat" class="px-4 py-2 bg-emerald-700 text-white rounded-xl font-bold">Kirim Pesan Kendala</button>
         </div>
       </form>
+      <div id="helpChatAdminFooter" class="hidden flex justify-end">
+        <button type="button" onclick="closeModal('helpChatModal')" class="px-4 py-2 text-xs bg-slate-100 hover:bg-slate-200 rounded-xl font-semibold">Tutup</button>
+      </div>
     </div>
   </div>
 
@@ -4716,8 +4719,38 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
       }
     }
 
+    async function flushPendingLocalHelpChats() {
+      if (!currentSession || currentSession.role === 'admin') return;
+      const localMsgs = Array.isArray(userWorkspace.adminHelpMessages) ? userWorkspace.adminHelpMessages : [];
+      const serverInbox = Array.isArray(sharedMadrasahData.adminInboxMessages) ? sharedMadrasahData.adminInboxMessages : [];
+      const unsynced = localMsgs.filter(lm => !lm.syncedToServer && !serverInbox.some(sm => sm.message === lm.message && sm.fromUsername === currentSession.username));
+      for (const lm of unsynced) {
+        try {
+          const res = await callServerApi({
+            action: 'send_admin_chat',
+            token: currentSession.token,
+            subject: lm.subject || 'Kendala Aplikasi',
+            message: lm.message
+          });
+          if (res.shared) sharedMadrasahData = { ...sharedMadrasahData, ...res.shared };
+          lm.syncedToServer = true;
+          saveUserWorkspace();
+        } catch (e) {
+          break;
+        }
+      }
+    }
+
     async function openHelpChatModal() {
+      const isAdmin = currentSession?.role === 'admin';
+      setText('helpChatModalTitle', isAdmin ? 'Pesan Masuk dari Guru' : 'Hubungi Admin Madrasah');
+      el('helpChatWaBanner')?.classList.toggle('hidden', isAdmin);
+      el('helpChatSendForm')?.classList.toggle('hidden', isAdmin);
+      el('helpChatAdminFooter')?.classList.toggle('hidden', !isAdmin);
+
       try { await syncAllFromServer(false); } catch (e) {}
+      await flushPendingLocalHelpChats();
+
       if (!Array.isArray(userWorkspace.adminHelpMessages)) userWorkspace.adminHelpMessages = [];
       const adminObj = (adminCachedUsers || []).find(u => u.role === 'admin');
       setText('adminWaContactInfo', adminObj?.whatsapp
@@ -4742,12 +4775,60 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
       return userWorkspace.adminHelpMessages || [];
     }
 
+    function toggleAdminReplyBox(msgId) {
+      const box = el('replyBox_' + msgId);
+      if (!box) return;
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        el('replyInput_' + msgId)?.focus();
+      }
+    }
+
     function renderHelpChatMessages() {
       const isAdmin = currentSession?.role === 'admin';
       const msgs = getVisibleChatThreadsForCurrentUser();
 
+      if (isAdmin) {
+        setHtml('helpChatMessagesList', msgs.length === 0
+          ? `<p class="text-xs text-slate-400 text-center py-6">Belum ada pesan masuk dari guru.</p>`
+          : msgs.map(m => `
+              <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <p class="text-xs font-extrabold text-slate-900">${escapeHtml(m.fromName || m.fromUsername || 'Guru')}${m.fromUsername ? ` <span class="font-normal text-slate-500">(@${escapeHtml(m.fromUsername)})</span>` : ''}</p>
+                    <p class="text-[10px] font-semibold text-emerald-800">${escapeHtml(m.subject || 'Kendala Aplikasi')} • ${formatDateIndo((m.createdAt || todayIso).slice(0, 10))}</p>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="toggleAdminReplyBox('${m.id}')" title="Balas Pesan" class="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200">
+                      <i data-lucide="reply" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" onclick="deleteHelpChatMessage('${m.id}')" title="Hapus Pesan" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+                <p class="text-xs text-slate-900 whitespace-pre-wrap">${escapeHtml(m.message)}</p>
+                ${(m.replies && m.replies.length > 0) ? `
+                  <div class="pl-3 border-l-2 border-emerald-500 space-y-1.5 pt-1">
+                    ${m.replies.map(r => `
+                      <div class="p-2 rounded-lg bg-emerald-50 text-xs">
+                        <p class="text-[10px] font-extrabold text-emerald-900">${escapeHtml(r.fromName || 'Admin')} • ${formatDateIndo((r.createdAt || todayIso).slice(0, 10))}</p>
+                        <p class="text-slate-900 whitespace-pre-wrap mt-0.5">${escapeHtml(r.message)}</p>
+                      </div>`).join('')}
+                  </div>` : ''}
+                <div id="replyBox_${m.id}" class="hidden flex items-center gap-1.5 pt-1">
+                  <input type="text" id="replyInput_${m.id}" onkeydown="if(event.key==='Enter'){event.preventDefault();replyToHelpChatMessage('${m.id}');}" placeholder="Tulis balasan untuk ${escapeHtml(m.fromName || 'guru')}..." class="flex-1 border border-emerald-300 rounded-lg px-2.5 py-1.5 text-xs bg-white" />
+                  <button type="button" onclick="replyToHelpChatMessage('${m.id}')" title="Kirim Balasan" class="p-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white">
+                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>`).join(''));
+        refreshIconsSafe();
+        return;
+      }
+
       setHtml('helpChatMessagesList', msgs.length === 0
-        ? `<p class="text-xs text-slate-400 text-center py-6">${isAdmin ? 'Belum ada pesan masuk dari guru.' : 'Belum ada riwayat pesan kendala. Kirim pesan di bawah atau klik Chat WA Admin.'}</p>`
+        ? `<p class="text-xs text-slate-400 text-center py-6">Belum ada riwayat pesan kendala. Kirim pesan di bawah atau klik Chat WA Admin.</p>`
         : msgs.map(m => `
             <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
               <div class="flex justify-between items-center gap-2 text-[10px]">
@@ -4768,10 +4849,11 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
                     </div>`).join('')}
                 </div>` : ''}
               <div class="flex gap-1.5 pt-1">
-                <input type="text" id="replyInput_${m.id}" placeholder="${isAdmin ? 'Tulis balasan untuk guru...' : 'Tulis balasan lanjutan...'}" class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1 text-xs" />
+                <input type="text" id="replyInput_${m.id}" placeholder="Tulis balasan lanjutan..." class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1 text-xs" />
                 <button type="button" onclick="replyToHelpChatMessage('${m.id}')" class="bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">Balas</button>
               </div>
             </div>`).join(''));
+      refreshIconsSafe();
     }
 
     async function replyToHelpChatMessage(msgId) {
@@ -4791,7 +4873,7 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
         if (currentMainView === 'admin_panel') renderAdminPanel();
         alert('Balasan terkirim! Penerima akan mendapatkan notifikasi & suara peringatan.');
       } catch (err) {
-        alert(err.message);
+        alert('Gagal mengirim balasan ke server: ' + err.message + '\n\nPastikan kode Google Apps Script sudah di-Deploy versi terbaru.');
       }
     }
 
@@ -4818,6 +4900,9 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
       const msg = (el('helpChatMessageInput')?.value || '').trim();
       if (!msg) return;
 
+      const btn = el('btnSendHelpChat');
+      if (btn) { btn.disabled = true; btn.textContent = 'Mengirim...'; }
+
       const entry = {
         id: 'msg_' + Date.now(),
         fromUsername: currentSession?.username || '',
@@ -4827,6 +4912,7 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
         createdAt: new Date().toISOString(),
         readByAdmin: false,
         readByUser: true,
+        syncedToServer: false,
         replies: []
       };
 
@@ -4835,6 +4921,8 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
       if (!Array.isArray(sharedMadrasahData.adminInboxMessages)) sharedMadrasahData.adminInboxMessages = [];
       sharedMadrasahData.adminInboxMessages.unshift(entry);
 
+      let sentOk = false;
+      let errMsg = '';
       try {
         const res = await callServerApi({
           action: 'send_admin_chat',
@@ -4843,13 +4931,25 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
           message: msg
         });
         if (res.shared) sharedMadrasahData = { ...sharedMadrasahData, ...res.shared };
-      } catch (err) {}
+        entry.syncedToServer = true;
+        sentOk = true;
+      } catch (err) {
+        errMsg = err.message || 'Gagal terhubung ke server';
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Kirim Pesan Kendala'; }
+      }
 
       saveUserWorkspace();
       el('helpChatSubjectInput').value = '';
       el('helpChatMessageInput').value = '';
       renderHelpChatMessages();
-      if (confirm(`Pesan dari ${entry.fromName} sudah dikirim ke akun Admin (disertai notifikasi & suara)! Apakah Anda juga ingin meneruskannya ke WhatsApp Admin sekarang?`)) {
+
+      if (!sentOk) {
+        alert(`Pesan tersimpan di akun Anda, tetapi gagal dikirim ke server Admin (${errMsg}).\n\nMinta Admin memperbarui Deployment Google Apps Script ke Versi Baru agar fitur Hubungi Admin & Gemini AI aktif.`);
+        return;
+      }
+
+      if (confirm(`Pesan dari ${entry.fromName} berhasil terkirim ke akun Admin (disertai notifikasi & suara)! Apakah Anda juga ingin meneruskannya ke WhatsApp Admin sekarang?`)) {
         openWhatsAppBroadcastMessage(`*CHAT KENDALA PODIUM*\nDari: ${entry.fromName} (@${entry.fromUsername})\nTopik: ${subj}\n\n${msg}`);
       }
     }
