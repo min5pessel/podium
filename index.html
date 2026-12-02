@@ -68,7 +68,7 @@
             <span class="text-[11px] font-bold text-amber-900">Koneksi Server Madrasah</span>
             <button type="button" onclick="openAppsScriptModal()" class="text-[11px] text-emerald-700 font-bold underline">Salin Script Server</button>
           </div>
-          <input type="url" id="authServerUrlInput" placeholder="Tempel URL Google Apps Script (/exec)..." class="w-full text-xs border border-amber-300 rounded-lg px-2.5 py-1.5 bg-white" />
+          <input type="text" id="authServerUrlInput" autocomplete="off" spellcheck="false" placeholder="Tempel URL Google Apps Script (/exec)..." class="w-full text-xs border border-amber-300 rounded-lg px-2.5 py-1.5 bg-white" />
           <p class="text-[10px] text-amber-800">Dikelola oleh Admin. Setelah URL ditanam di kode HTML, kolom ini otomatis tersembunyi.</p>
         </div>
 
@@ -1951,7 +1951,7 @@ function doPost(e) {
         return serverUrl;
       }
       const typed = (el('authServerUrlInput')?.value || '').trim();
-      if (typed) {
+      if (/^https?:\/\//i.test(typed)) {
         serverUrl = typed;
         sessionStorage.setItem(TEMP_URL_KEY, serverUrl);
         localStorage.setItem(TEMP_URL_KEY, serverUrl);
@@ -4344,6 +4344,11 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      if (serverUrl && !/^https?:\/\//i.test(serverUrl)) {
+        serverUrl = '';
+        sessionStorage.removeItem(TEMP_URL_KEY);
+        localStorage.removeItem(TEMP_URL_KEY);
+      }
       if (DEFAULT_SERVER_URL) {
         el('serverUrlSetupBox')?.classList.add('hidden');
       } else if (serverUrl && el('authServerUrlInput')) {
