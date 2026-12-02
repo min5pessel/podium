@@ -39,6 +39,15 @@
   </style>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 overflow-x-hidden">
+  <!-- Toast Notifikasi Real-time + Suara -->
+  <div id="liveNotifToast" class="hidden fixed top-4 right-4 z-[60] max-w-sm bg-emerald-950 text-white border-2 border-amber-400 rounded-2xl shadow-2xl p-4 space-y-1.5">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-400 text-emerald-950">Notifikasi Baru</span>
+      <button type="button" onclick="el('liveNotifToast').classList.add('hidden')" class="text-xs text-emerald-200 hover:text-white">✕</button>
+    </div>
+    <p id="liveNotifToastTitle" class="text-xs font-extrabold text-white"></p>
+    <p id="liveNotifToastBody" class="text-[11px] text-emerald-100 line-clamp-2"></p>
+  </div>
 
   <!-- ======================================================================= -->
   <!-- 1. LAYAR AUTENTIKASI (LOGIN & PENDAFTARAN AKUN MANDIRI GURU)            -->
@@ -80,7 +89,12 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Kata Sandi (Password)</label>
-            <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-600" />
+            <div class="relative">
+              <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 pr-10 text-sm focus:outline-none focus:border-emerald-600" />
+              <button type="button" onclick="togglePasswordVisibility('loginPassword', 'loginEyeIcon')" title="Lihat / Sembunyikan Password" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-emerald-700">
+                <i id="loginEyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
           </div>
           <button type="submit" id="btnLoginSubmit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm py-3 rounded-xl shadow-md transition">
             Masuk ke PODIUM
@@ -116,7 +130,12 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Kata Sandi (Password) *</label>
-            <input type="password" id="regPassword" required minlength="5" placeholder="Minimal 5 karakter" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+            <div class="relative">
+              <input type="password" id="regPassword" required minlength="5" placeholder="Minimal 5 karakter" class="w-full border border-slate-300 rounded-xl px-3 py-2 pr-9 text-xs" />
+              <button type="button" onclick="togglePasswordVisibility('regPassword', 'regEyeIcon')" title="Lihat / Sembunyikan Password" class="absolute inset-y-0 right-0 px-2.5 flex items-center text-slate-500 hover:text-emerald-700">
+                <i id="regEyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
           </div>
           <p class="text-[10px] text-slate-500">Akun pertama yang didaftarkan pada server baru otomatis menjadi <b>Super Admin</b>. Akun berikutnya otomatis terdaftar sebagai <b>Guru</b>.</p>
           <button type="submit" id="btnRegisterSubmit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm py-2.5 rounded-xl shadow-md transition">
@@ -235,9 +254,12 @@
           <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400"></i>
           <span>Panel Pengelola Madrasah</span>
         </button>
-        <button type="button" onclick="openHelpChatModal()" id="nav-hubungi_admin" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-emerald-100 hover:bg-emerald-900/70 hover:text-white">
-          <i data-lucide="message-circle-question" class="w-4 h-4 text-amber-300"></i>
-          <span>Chat / Hubungi Admin</span>
+        <button type="button" onclick="openHelpChatModal()" id="nav-hubungi_admin" class="nav-btn w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium text-emerald-100 hover:bg-emerald-900/70 hover:text-white">
+          <span class="flex items-center gap-3">
+            <i data-lucide="message-circle-question" class="w-4 h-4 text-amber-300"></i>
+            <span>Chat / Hubungi Admin</span>
+          </span>
+          <span id="sidebarChatUnreadBadge" class="hidden px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">0</span>
         </button>
       </nav>
 
@@ -400,12 +422,15 @@
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div class="flex flex-wrap items-center gap-2.5">
                 <label class="text-xs font-bold text-slate-700">Mata Pelajaran Diampu:</label>
-                <input type="text" id="teacherSubjectInput" onchange="updateTeacherSubject(this.value)" placeholder="Contoh: Bahasa Inggris / Matematika" class="border border-emerald-300 bg-emerald-50/40 rounded-xl px-3 py-1.5 text-xs font-bold text-emerald-950 w-56" />
+                <select id="teacherSubjectSelect" onchange="updateTeacherSubject(this.value)" class="border border-emerald-300 bg-emerald-50/40 rounded-xl px-3 py-1.5 text-xs font-bold text-emerald-950 w-64">
+                  <option value="">-- Pilih Mata Pelajaran --</option>
+                </select>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <button type="button" onclick="openSelectMasterClassesModal()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
                   <i data-lucide="check-square" class="w-3.5 h-3.5"></i> Pilih Kelas Mengajar (Data Admin)
                 </button>
+
               </div>
             </div>
 
@@ -952,6 +977,21 @@
 
           <!-- Master Data Kelas & Siswa Madrasah (Diisikan oleh Admin - Poin 11) -->
           <div id="adminMasterDataSection" class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+            <!-- Master Mata Pelajaran Madrasah (Diinputkan Admin & Muncul di Pilihan Guru) -->
+            <div class="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/40 space-y-3 mb-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 class="font-extrabold text-xs text-emerald-950">Master Mata Pelajaran Madrasah</h4>
+                  <p class="text-[11px] text-slate-600">Tambah atau hapus daftar mata pelajaran yang akan muncul di pilihan dropdown guru dan tampil pada data guru di bawah.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <input type="text" id="adminNewSubjectInput" placeholder="Nama mata pelajaran baru..." class="border border-emerald-300 rounded-xl px-3 py-1.5 text-xs bg-white w-52" />
+                  <button type="button" onclick="adminAddSubjectOption()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl">+ Tambah Mapel</button>
+                </div>
+              </div>
+              <div id="adminSubjectsChipsList" class="flex flex-wrap gap-2"></div>
+            </div>
+
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
                 <h3 class="font-bold text-sm text-slate-900">Master Data Kelas & Siswa Madrasah</h3>
@@ -997,6 +1037,21 @@
             </div>
           </div>
 
+          <!-- Kotak Masuk Pesan / Laporan Kendala dari Guru -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
+                  <i data-lucide="inbox" class="w-4 h-4 text-emerald-700"></i>
+                  <span>Kotak Masuk Pesan Guru (Fitur Hubungi Admin)</span>
+                </h3>
+                <p class="text-xs text-slate-500">Daftar pesan kendala yang dikirim guru lengkap dengan nama pengirim.</p>
+              </div>
+              <button type="button" onclick="syncAllFromServer(true)" class="text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold px-3 py-1.5 rounded-xl">Muat Ulang Pesan</button>
+            </div>
+            <div id="adminInboxPanelList" class="space-y-2 max-h-64 overflow-y-auto custom-scrollbar"></div>
+          </div>
+
           <!-- Manajemen Pengguna & Audit Data (Hanya Super Admin - Poin 1 & 5) -->
           <div id="adminUsersAuditSection" class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -1012,6 +1067,7 @@
                     <th class="py-2.5 px-3 font-semibold">Profil & Nama Guru</th>
                     <th class="py-2.5 px-3 font-semibold">Username</th>
                     <th class="py-2.5 px-3 font-semibold">No. WhatsApp</th>
+                    <th class="py-2.5 px-3 font-semibold">Mata Pelajaran Diampu</th>
                     <th class="py-2.5 px-3 font-semibold">Peran (Role)</th>
                     <th class="py-2.5 px-3 font-semibold text-right">Aksi Admin</th>
                   </tr>
@@ -1478,8 +1534,22 @@
       years: ['2026/2027'],
       activeYear: '2026/2027',
       activeSemester: '1',
+      subjects: [
+        "Al-Qur'an Hadits",
+        "Akidah Akhlak",
+        "Fikih",
+        "Sejarah Kebudayaan Islam",
+        "Bahasa Arab",
+        "Matematika",
+        "Bahasa Indonesia",
+        "Bahasa Inggris",
+        "IPAS",
+        "PJOK",
+        "Seni Budaya"
+      ],
       masterClasses: [], // [{ id, name, students: [{ id, name, nis }] }]
       announcements: [], // [{ id, title, date, type, body, authorName, authorRole, createdAt }]
+      adminInboxMessages: [], // [{ id, fromUsername, fromName, subject, message, createdAt }]
       uniformSchedule: {
         updatedAt: '',
         authorName: '',
@@ -1642,8 +1712,22 @@ function doPost(e) {
       years: ['2026/2027'],
       activeYear: '2026/2027',
       activeSemester: '1',
+      subjects: [
+        "Al-Qur'an Hadits",
+        "Akidah Akhlak",
+        "Fikih",
+        "Sejarah Kebudayaan Islam",
+        "Bahasa Arab",
+        "Matematika",
+        "Bahasa Indonesia",
+        "Bahasa Inggris",
+        "IPAS",
+        "PJOK",
+        "Seni Budaya"
+      ],
       masterClasses: [],
       announcements: [],
+      adminInboxMessages: [],
       uniformSchedule: { updatedAt: '', authorName: '', days: { Senin: '', Selasa: '', Rabu: '', Kamis: '', Jumat: '', Sabtu: '' } }
     };
     const sharedData = readJsonFile_(root, SHARED_FILE, defaultShared);
@@ -1732,18 +1816,108 @@ function doPost(e) {
         extra.totalTeachers = Object.keys(usersMap).length;
       }
       if (authUser.role === 'admin') {
-        extra.usersList = Object.values(usersMap).map(u => ({
-          username: u.username, fullName: u.fullName, whatsapp: u.whatsapp, role: u.role, photo: u.photo || ''
-        }));
+        extra.usersList = Object.values(usersMap).map(u => {
+          let uSubj = u.subject || '';
+          if (!uSubj) {
+            try {
+              const uf = getOrCreateSubFolder_(root, 'User_' + u.username);
+              const uWs = readJsonFile_(uf, 'workspace.json', null);
+              if (uWs && uWs.subject) uSubj = uWs.subject;
+            } catch (e) {}
+          }
+          return {
+            username: u.username, fullName: u.fullName, whatsapp: u.whatsapp, role: u.role, photo: u.photo || '', subject: uSubj
+          };
+        });
       }
       return jsonOut_({ ok: true, shared: sharedData, workspace: workspace, extra: extra });
     }
 
-    // 4. SIMPAN WORKSPACE GURU
+    // 4. SIMPAN WORKSPACE GURU & SINKRON MATA PELAJARAN KE PROFIL USER
     if (action === 'save_workspace') {
+      const wsObj = body.workspace || {};
       const userFolder = getOrCreateSubFolder_(root, 'User_' + authUser.username);
-      writeJsonFile_(userFolder, 'workspace.json', body.workspace || {});
+      writeJsonFile_(userFolder, 'workspace.json', wsObj);
+      if (wsObj.subject !== undefined && usersMap[authUser.username]) {
+        usersMap[authUser.username].subject = String(wsObj.subject || '').trim();
+        writeJsonFile_(root, USERS_FILE, usersMap);
+      }
       return jsonOut_({ ok: true });
+    }
+
+    // 4b. KIRIM PESAN CHAT GURU KE INBOX ADMIN MADRASAH (TWO-WAY + NOTIFIKASI)
+    if (action === 'send_admin_chat') {
+      if (!Array.isArray(sharedData.adminInboxMessages)) sharedData.adminInboxMessages = [];
+      const chatEntry = {
+        id: 'chat_' + Date.now(),
+        fromUsername: authUser.username,
+        fromName: authUser.fullName,
+        subject: String(body.subject || 'Kendala Aplikasi').trim(),
+        message: String(body.message || '').trim(),
+        createdAt: new Date().toISOString(),
+        readByAdmin: false,
+        readByUser: true,
+        replies: []
+      };
+      sharedData.adminInboxMessages.unshift(chatEntry);
+      writeJsonFile_(root, SHARED_FILE, sharedData);
+      return jsonOut_({ ok: true, shared: sharedData, entry: chatEntry });
+    }
+
+    // 4c. BALAS PESAN CHAT (ADMIN MEMBALAS GURU ATAU GURU MEMBALAS LANJUTAN)
+    if (action === 'reply_admin_chat') {
+      if (!Array.isArray(sharedData.adminInboxMessages)) sharedData.adminInboxMessages = [];
+      const targetMsg = sharedData.adminInboxMessages.find(m => m.id === body.messageId);
+      if (!targetMsg) return jsonOut_({ ok: false, error: 'Pesan tidak ditemukan.' });
+      if (!Array.isArray(targetMsg.replies)) targetMsg.replies = [];
+      targetMsg.replies.push({
+        id: 'rep_' + Date.now(),
+        fromUsername: authUser.username,
+        fromName: authUser.fullName,
+        fromRole: authUser.role,
+        message: String(body.replyText || '').trim(),
+        createdAt: new Date().toISOString()
+      });
+      if (authUser.role === 'admin') {
+        targetMsg.readByAdmin = true;
+        targetMsg.readByUser = false;
+      } else {
+        targetMsg.readByAdmin = false;
+        targetMsg.readByUser = true;
+      }
+      writeJsonFile_(root, SHARED_FILE, sharedData);
+      return jsonOut_({ ok: true, shared: sharedData });
+    }
+
+    // 4d. TANDAI PESAN SUDAH DIBACA / HAPUS PESAN CHAT
+    if (action === 'mark_chat_read') {
+      if (!Array.isArray(sharedData.adminInboxMessages)) sharedData.adminInboxMessages = [];
+      sharedData.adminInboxMessages.forEach(m => {
+        if (authUser.role === 'admin') m.readByAdmin = true;
+        else if (m.fromUsername === authUser.username) m.readByUser = true;
+      });
+      writeJsonFile_(root, SHARED_FILE, sharedData);
+      return jsonOut_({ ok: true, shared: sharedData });
+    }
+
+    if (action === 'delete_admin_chat') {
+      if (!Array.isArray(sharedData.adminInboxMessages)) sharedData.adminInboxMessages = [];
+      sharedData.adminInboxMessages = sharedData.adminInboxMessages.filter(m => {
+        if (m.id !== body.messageId) return true;
+        return !(authUser.role === 'admin' || m.fromUsername === authUser.username);
+      });
+      writeJsonFile_(root, SHARED_FILE, sharedData);
+      return jsonOut_({ ok: true, shared: sharedData });
+    }
+
+    // 9b. HAPUS PENGUMUMAN RESMI (ADMIN / CO-ADMIN / KEPALA MADRASAH)
+    if (action === 'delete_announcement') {
+      if (!['admin', 'coadmin', 'kepala_madrasah'].includes(authUser.role)) {
+        return jsonOut_({ ok: false, error: 'Tidak memiliki izin menghapus pengumuman.' });
+      }
+      sharedData.announcements = (sharedData.announcements || []).filter(a => a.id !== body.announcementId);
+      writeJsonFile_(root, SHARED_FILE, sharedData);
+      return jsonOut_({ ok: true, shared: sharedData });
     }
 
     // 5. UPDATE PROFIL PENGGUNA SENDIRI
@@ -1832,6 +2006,7 @@ function doPost(e) {
       if (authUser.role !== 'admin') return jsonOut_({ ok: false, error: 'Khusus Super Admin.' });
       if (body.masterClasses) sharedData.masterClasses = body.masterClasses;
       if (body.years) sharedData.years = body.years;
+      if (body.subjects) sharedData.subjects = body.subjects;
       writeJsonFile_(root, SHARED_FILE, sharedData);
       if (body.geminiApiKey) {
         PropertiesService.getScriptProperties().setProperty('GEMINI_API_KEY', String(body.geminiApiKey).trim());
@@ -1871,20 +2046,37 @@ function doPost(e) {
       if (!apiKey) {
         return jsonOut_({ ok: false, error: 'Gemini API Key belum diatur oleh Admin di Panel Pengelola Madrasah.' });
       }
-      const geminiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' + encodeURIComponent(apiKey);
-      const res = UrlFetchApp.fetch(geminiUrl, {
-        method: 'post',
-        contentType: 'application/json',
-        payload: JSON.stringify({
-          contents: [{ parts: [{ text: body.prompt || '' }] }],
-          generationConfig: { temperature: 0.5 }
-        }),
-        muteHttpExceptions: true
-      });
-      const json = JSON.parse(res.getContentText());
-      const outText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const modelsToTry = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-pro'];
+      try {
+        const listRes = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey), { muteHttpExceptions: true });
+        const listJson = JSON.parse(listRes.getContentText() || '{}');
+        const avail = (listJson.models || [])
+          .filter(m => (m.supportedGenerationMethods || []).indexOf('generateContent') !== -1)
+          .map(m => String(m.name || '').replace(/^models\//, ''))
+          .filter(n => /flash/i.test(n) && !/2\.0-flash/i.test(n));
+        avail.forEach(m => { if (modelsToTry.indexOf(m) === -1) modelsToTry.unshift(m); });
+      } catch (eList) {}
+
+      let outText = '';
+      let lastErr = '';
+      for (let i = 0; i < modelsToTry.length; i++) {
+        const geminiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/' + modelsToTry[i] + ':generateContent?key=' + encodeURIComponent(apiKey);
+        const res = UrlFetchApp.fetch(geminiUrl, {
+          method: 'post',
+          contentType: 'application/json',
+          payload: JSON.stringify({
+            contents: [{ parts: [{ text: body.prompt || '' }] }],
+            generationConfig: { temperature: 0.5 }
+          }),
+          muteHttpExceptions: true
+        });
+        const json = JSON.parse(res.getContentText() || '{}');
+        outText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        if (outText) break;
+        lastErr = json?.error?.message || ('HTTP ' + res.getResponseCode());
+      }
       if (!outText) {
-        return jsonOut_({ ok: false, error: 'Gagal mendapatkan respons dari Gemini AI: ' + (json?.error?.message || 'Cek API Key') });
+        return jsonOut_({ ok: false, error: 'Gagal mendapatkan respons dari Gemini AI: ' + (lastErr || 'Cek API Key di Panel Pengelola Madrasah') });
       }
       return jsonOut_({ ok: true, text: outText });
     }
@@ -1924,6 +2116,18 @@ function doPost(e) {
         throw new Error(json.error || 'Terjadi kesalahan server.');
       }
       return json;
+    }
+
+    function togglePasswordVisibility(inputId, iconId) {
+      const inp = el(inputId);
+      const ico = el(iconId);
+      if (!inp) return;
+      const isHidden = inp.type === 'password';
+      inp.type = isHidden ? 'text' : 'password';
+      if (ico) {
+        ico.setAttribute('data-lucide', isHidden ? 'eye-off' : 'eye');
+        refreshIconsSafe();
+      }
     }
 
     function switchAuthTab(tab) {
@@ -2060,9 +2264,9 @@ function doPost(e) {
     let adminCachedUsers = [];
     let adminCachedTotalTeachers = 0;
 
-    async function syncAllFromServer(showToast = false) {
+    async function syncAllFromServer(showToast = false, triggerSoundOnNew = false) {
       if (!currentSession || !serverUrl) return;
-      setSyncStatus('syncing', 'Menyinkronkan data...');
+      if (!triggerSoundOnNew) setSyncStatus('syncing', 'Menyinkronkan data...');
       try {
         const res = await callServerApi({ action: 'sync_load', token: currentSession.token });
         if (res.shared) sharedMadrasahData = { ...sharedMadrasahData, ...res.shared };
@@ -2079,7 +2283,7 @@ function doPost(e) {
         }
         applyRolePermissionsUI();
         ensurePeriodData();
-        refreshAllUI();
+        refreshAllUI(triggerSoundOnNew);
         setSyncStatus('ok', 'Terhubung ke Server');
         if (showToast) alert('Seluruh data berhasil disegarkan dari server madrasah!');
       } catch (err) {
@@ -2279,22 +2483,94 @@ function doPost(e) {
     // =========================================================================
     // NOTIFIKASI, PENGUMUMAN RESMI & SERAGAM MINGGUAN + WHATSAPP BROADCAST
     // =========================================================================
-    function renderNotificationsAndUniformBanner() {
+    let lastKnownUnreadSignature = null;
+
+    function playNotificationSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const notes = [587.33, 880]; // D5 -> A5 chime
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.14 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.42);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.14);
+          osc.stop(now + idx * 0.14 + 0.45);
+        });
+      } catch (e) {}
+    }
+
+    function showLiveNotificationToast(title, bodyText) {
+      playNotificationSound();
+      setText('liveNotifToastTitle', title);
+      setText('liveNotifToastBody', bodyText);
+      const toast = el('liveNotifToast');
+      if (toast) {
+        toast.classList.remove('hidden');
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 6500);
+      }
+    }
+
+    function getUnreadChatMessagesForCurrentUser() {
+      const inbox = sharedMadrasahData.adminInboxMessages || [];
+      if (!currentSession) return [];
+      if (currentSession.role === 'admin') {
+        return inbox.filter(m => m.readByAdmin === false);
+      }
+      return inbox.filter(m => m.fromUsername === currentSession.username && m.readByUser === false);
+    }
+
+    function renderNotificationsAndUniformBanner(triggerSoundOnNew = false) {
       const anns = sharedMadrasahData.announcements || [];
       const readSet = new Set(userWorkspace.readAnnouncementIds || []);
-      const unreadCount = anns.filter(a => !readSet.has(a.id)).length;
+      const unreadAnns = anns.filter(a => !readSet.has(a.id));
+      const unreadChats = getUnreadChatMessagesForCurrentUser();
+      const totalUnread = unreadAnns.length + unreadChats.length;
+
+      const sig = unreadAnns.map(a => a.id).join(',') + '|' + unreadChats.map(c => c.id + ':' + (c.replies?.length || 0)).join(',');
+      if (triggerSoundOnNew && lastKnownUnreadSignature !== null && sig !== lastKnownUnreadSignature && totalUnread > 0) {
+        if (unreadChats.length > 0) {
+          const latest = unreadChats[0];
+          const lastRep = (latest.replies && latest.replies.length > 0) ? latest.replies[latest.replies.length - 1] : null;
+          showLiveNotificationToast(
+            currentSession?.role === 'admin' ? `Pesan Baru dari ${latest.fromName}` : `Balasan dari Admin Madrasah`,
+            lastRep ? lastRep.message : latest.message
+          );
+        } else if (unreadAnns.length > 0) {
+          showLiveNotificationToast(`Info Madrasah: ${unreadAnns[0].title}`, unreadAnns[0].body);
+        }
+      }
+      lastKnownUnreadSignature = sig;
 
       const badge = el('notifBadgeText');
       const dot = el('mobileNotifDot');
+      const chatBadge = el('sidebarChatUnreadBadge');
       if (badge) {
-        if (unreadCount > 0) {
-          badge.textContent = unreadCount;
+        if (totalUnread > 0) {
+          badge.textContent = totalUnread;
           badge.classList.remove('hidden');
         } else {
           badge.classList.add('hidden');
         }
       }
-      if (dot) dot.classList.toggle('hidden', unreadCount === 0);
+      if (dot) dot.classList.toggle('hidden', totalUnread === 0);
+      if (chatBadge) {
+        if (unreadChats.length > 0) {
+          chatBadge.textContent = unreadChats.length;
+          chatBadge.classList.remove('hidden');
+        } else {
+          chatBadge.classList.add('hidden');
+        }
+      }
 
       // Banner Seragam Mingguan
       const uni = sharedMadrasahData.uniformSchedule || { days: {} };
@@ -2312,19 +2588,38 @@ function doPost(e) {
     function openNotificationsModal() {
       const anns = sharedMadrasahData.announcements || [];
       const readSet = new Set(userWorkspace.readAnnouncementIds || []);
-      setHtml('notificationsListContainer', anns.length === 0
-        ? `<p class="text-xs text-slate-400 text-center py-6">Belum ada pengumuman resmi dari Madrasah.</p>`
-        : anns.map(a => {
-            const isUnread = !readSet.has(a.id);
-            return `<div class="p-3.5 rounded-xl border ${isUnread ? 'border-amber-400 bg-amber-50/60' : 'border-slate-200 bg-white'} space-y-1">
-              <div class="flex items-center justify-between text-[10px]">
-                <span class="px-2 py-0.5 rounded-full font-bold bg-rose-100 text-rose-800">${escapeHtml(getRoleLabel(a.authorRole))} • ${escapeHtml(a.authorName)}</span>
-                <span class="text-slate-500 font-semibold">${formatDateIndo(a.date)}</span>
-              </div>
-              <p class="text-xs font-extrabold text-slate-900">${escapeHtml(a.title)}</p>
-              <p class="text-xs text-slate-700 whitespace-pre-wrap">${escapeHtml(a.body)}</p>
-            </div>`;
-          }).join(''));
+      const unreadChats = getUnreadChatMessagesForCurrentUser();
+
+      let html = '';
+      if (unreadChats.length > 0) {
+        html += unreadChats.map(c => {
+          const lastRep = (c.replies && c.replies.length > 0) ? c.replies[c.replies.length - 1] : null;
+          return `<div onclick="closeModal('notificationsModal');openHelpChatModal()" class="p-3.5 rounded-xl border-2 border-emerald-400 bg-emerald-50/70 space-y-1 cursor-pointer">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="px-2 py-0.5 rounded-full font-bold bg-emerald-700 text-white">${currentSession?.role === 'admin' ? `PESAN DARI ${escapeHtml(c.fromName)}` : 'BALASAN DARI ADMIN'}</span>
+              <span class="text-slate-600 font-semibold">Klik untuk balas →</span>
+            </div>
+            <p class="text-xs font-extrabold text-slate-900">${escapeHtml(c.subject || 'Pesan Chat')}</p>
+            <p class="text-xs text-slate-800 line-clamp-2">${escapeHtml(lastRep ? lastRep.message : c.message)}</p>
+          </div>`;
+        }).join('');
+      }
+
+      if (anns.length > 0) {
+        html += anns.map(a => {
+          const isUnread = !readSet.has(a.id);
+          return `<div class="p-3.5 rounded-xl border ${isUnread ? 'border-amber-400 bg-amber-50/60' : 'border-slate-200 bg-white'} space-y-1">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="px-2 py-0.5 rounded-full font-bold bg-rose-100 text-rose-800">${escapeHtml(getRoleLabel(a.authorRole))} • ${escapeHtml(a.authorName)}</span>
+              <span class="text-slate-500 font-semibold">${formatDateIndo(a.date)}</span>
+            </div>
+            <p class="text-xs font-extrabold text-slate-900">${escapeHtml(a.title)}</p>
+            <p class="text-xs text-slate-700 whitespace-pre-wrap">${escapeHtml(a.body)}</p>
+          </div>`;
+        }).join('');
+      }
+
+      setHtml('notificationsListContainer', html || `<p class="text-xs text-slate-400 text-center py-6">Belum ada notifikasi baru.</p>`);
       openModal('notificationsModal');
     }
 
@@ -2370,6 +2665,21 @@ function doPost(e) {
         if (confirm('Pengumuman berhasil dipublikasikan & notifikasi terkirim ke seluruh akun guru! Apakah Anda ingin langsung menyebarkannya melalui WhatsApp Broadcast sekarang?')) {
           openWhatsAppBroadcastMessage(`*PENGUMUMAN RESMI MADRASAH (PODIUM)*\n\n*${ann.title}*\nTanggal: ${formatDateIndo(ann.date)}\n\n${ann.body}\n\n_Dipublikasikan oleh: ${ann.authorName} (${getRoleLabel(ann.authorRole)})_`);
         }
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function deleteOfficialAnnouncement(annId) {
+      if (!confirm('Hapus pengumuman / agenda resmi ini?')) return;
+      try {
+        const res = await callServerApi({
+          action: 'delete_announcement',
+          token: currentSession.token,
+          announcementId: annId
+        });
+        if (res.shared) sharedMadrasahData = { ...sharedMadrasahData, ...res.shared };
+        refreshAllUI();
       } catch (err) {
         alert(err.message);
       }
@@ -2456,7 +2766,10 @@ function doPost(e) {
             <div class="p-3 rounded-xl border border-rose-100 bg-rose-50/40 space-y-1">
               <div class="flex justify-between items-center text-[10px]">
                 <span class="px-2 py-0.5 rounded-full font-bold bg-rose-600 text-white">${escapeHtml(getRoleLabel(a.authorRole))}</span>
-                <span class="text-slate-500 font-semibold">${formatDateIndo(a.date)}</span>
+                <div class="flex items-center gap-2">
+                  <span class="text-slate-500 font-semibold">${formatDateIndo(a.date)}</span>
+                  ${['admin', 'coadmin', 'kepala_madrasah'].includes(currentSession?.role) ? `<button type="button" onclick="deleteOfficialAnnouncement('${a.id}')" class="text-rose-600 hover:underline font-bold">Hapus</button>` : ''}
+                </div>
               </div>
               <p class="text-xs font-extrabold text-slate-900">${escapeHtml(a.title)}</p>
               <p class="text-xs text-slate-700 line-clamp-2">${escapeHtml(a.body)}</p>
@@ -2478,9 +2791,55 @@ function doPost(e) {
     // =========================================================================
     // KELAS, NILAI, ABSENSI & RAPOR (TERHUBUNG EKSTRAKURIKULER)
     // =========================================================================
+    function renderTeacherSubjectDropdown() {
+      const sel = el('teacherSubjectSelect');
+      if (!sel) return;
+      const list = Array.isArray(sharedMadrasahData.subjects) ? sharedMadrasahData.subjects : [];
+      const cur = userWorkspace.subject || '';
+      const options = [`<option value="">-- Pilih Mata Pelajaran --</option>`];
+      list.forEach(s => {
+        options.push(`<option value="${escapeHtml(s)}" ${s === cur ? 'selected' : ''}>${escapeHtml(s)}</option>`);
+      });
+      if (cur && !list.includes(cur)) {
+        options.push(`<option value="${escapeHtml(cur)}" selected>${escapeHtml(cur)}</option>`);
+      }
+      sel.innerHTML = options.join('');
+    }
+
     function updateTeacherSubject(val) {
-      userWorkspace.subject = val.trim();
+      userWorkspace.subject = (val || '').trim();
+      if (currentSession) {
+        const me = (adminCachedUsers || []).find(u => u.username === currentSession.username);
+        if (me) me.subject = userWorkspace.subject;
+      }
       saveUserWorkspace();
+      renderDashboard();
+      if (currentMainView === 'admin_panel') renderAdminPanel();
+    }
+
+    function removeSpecificSelectedClass(cid) {
+      currentClassId = cid;
+      cancelOrRemoveSelectedClass();
+    }
+
+    function cancelOrRemoveSelectedClass() {
+      if (!currentClassId) {
+        alert('Tidak ada kelas yang sedang dipilih.');
+        return;
+      }
+      const mc = (sharedMadrasahData.masterClasses || []).find(x => x.id === currentClassId);
+      const cname = mc?.name || 'kelas ini';
+      if (!confirm(`Batalkan / hapus "${cname}" dari daftar kelas mengajar Anda pada periode ini?`)) return;
+
+      userWorkspace.selectedClassIds = (userWorkspace.selectedClassIds || []).filter(id => id !== currentClassId);
+      const p = userWorkspace.periods?.[getPeriodKey()];
+      if (p && p.classRecords && p.classRecords[currentClassId]) {
+        delete p.classRecords[currentClassId];
+      }
+      currentClassId = userWorkspace.selectedClassIds[0] || null;
+      ensurePeriodData();
+      saveUserWorkspace();
+      renderRegulerWorkspace();
       renderDashboard();
     }
 
@@ -2510,7 +2869,8 @@ function doPost(e) {
     }
 
     function renderRegulerWorkspace() {
-      if (el('teacherSubjectInput')) el('teacherSubjectInput').value = userWorkspace.subject || '';
+      renderTeacherSubjectDropdown();
+      
       const validIds = userWorkspace.selectedClassIds || [];
       const pills = el('classPillsContainer');
       const noBox = el('noClassPlaceholder');
@@ -2530,7 +2890,10 @@ function doPost(e) {
           const mc = (sharedMadrasahData.masterClasses || []).find(x => x.id === cid);
           if (!mc) return '';
           const active = cid === currentClassId;
-          return `<button type="button" onclick="currentClassId='${cid}';renderRegulerWorkspace()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 ${active ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${escapeHtml(mc.name)}</button>`;
+          return `<div class="inline-flex items-center rounded-xl shrink-0 ${active ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+            <button type="button" onclick="currentClassId='${cid}';renderRegulerWorkspace()" class="pl-3.5 pr-2 py-1.5 text-xs font-bold">${escapeHtml(mc.name)}</button>
+            <button type="button" onclick="removeSpecificSelectedClass('${cid}')" title="Hapus kelas ${escapeHtml(mc.name)}" class="pr-2.5 pl-1 py-1.5 text-xs font-extrabold ${active ? 'text-amber-200 hover:text-white' : 'text-rose-600 hover:text-rose-800'}">✕</button>
+          </div>`;
         }).join('');
       }
       renderActiveClassContent();
@@ -3037,7 +3400,7 @@ function doPost(e) {
         if (x > 150) { x = 14; y += 52; }
         if (y > 230) { doc.addPage(); y = 20; x = 14; }
         try { doc.addImage(w.photo, 'JPEG', x, y, 42, 30); } catch (e) {}
-        doc.setFont('times', 'normal'); doc.setFontSize(11);
+        doc.setTextColor(0, 0, 0); doc.setFont('times', 'normal'); doc.setFontSize(11);
         doc.text(String(w.title || '').slice(0, 22), x, y + 36);
         x += 48;
       });
@@ -3281,7 +3644,7 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
       if (!content.trim()) return;
       const fullDoc = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
         <head><meta charset='utf-8'><title>Perangkat Ajar PODIUM</title>
-        <style>body{font-family:'Times New Roman',serif;font-size:12pt;line-height:1.4;} table{border-collapse:collapse;width:100%;} td,th{border:1px solid #333;padding:5px;}</style>
+        <style>body{font-family:'Times New Roman',serif;font-size:12pt;line-height:1.4;color:#000000;} *{color:#000000 !important;} table{border-collapse:collapse;width:100%;color:#000000;} td,th{border:1px solid #000000;padding:5px;color:#000000;}</style>
         </head><body>${content}</body></html>`;
       const blob = new Blob(['\ufeff', fullDoc], { type: 'application/msword' });
       const url = URL.createObjectURL(blob);
@@ -3303,6 +3666,7 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
       };
       const startY = drawPdfKopHeader(doc, titleMap[currentAiMode] || 'PERANGKAT AJAR', `Mapel: ${el('aiSubjectInput')?.value || userWorkspace.subject || '-'}`);
       const plainText = el('aiOutputEditor')?.innerText || '';
+      doc.setTextColor(0, 0, 0);
       doc.setFont('times', 'normal');
       doc.setFontSize(11);
       const lines = doc.splitTextToSize(plainText, 180);
@@ -3712,7 +4076,10 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
         detailHtml += `<div class="p-3 rounded-xl border-2 border-rose-200 bg-rose-50/60 space-y-1">
           <div class="flex justify-between items-center text-[10px]">
             <span class="px-2 py-0.5 rounded-full bg-rose-600 text-white font-extrabold">INFO RESMI MADRASAH</span>
-            <span class="text-rose-800 font-bold">${escapeHtml(ev.authorName)}</span>
+            <div class="flex items-center gap-2">
+              <span class="text-rose-800 font-bold">${escapeHtml(ev.authorName)}</span>
+              ${['admin', 'coadmin', 'kepala_madrasah'].includes(currentSession?.role) ? `<button type="button" onclick="deleteOfficialAnnouncement('${ev.id}')" class="text-rose-700 underline font-bold">Hapus</button>` : ''}
+            </div>
           </div>
           <p class="text-xs font-extrabold text-slate-900">${escapeHtml(ev.title)}</p>
           <p class="text-[11px] text-slate-700">${escapeHtml(ev.body)}</p>
@@ -3763,11 +4130,72 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
     // =========================================================================
     let adminSelectedMasterClassId = null;
 
+    function renderAdminSubjectsChips() {
+      const box = el('adminSubjectsChipsList');
+      if (!box) return;
+      const subs = sharedMadrasahData.subjects || [];
+      box.innerHTML = subs.length === 0
+        ? `<span class="text-xs text-slate-400">Belum ada mata pelajaran.</span>`
+        : subs.map((s, idx) => `
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-emerald-300 text-xs font-bold text-emerald-950">
+              <span>${escapeHtml(s)}</span>
+              <button type="button" onclick="adminRemoveSubjectOption(${idx})" title="Hapus mapel" class="text-rose-600 hover:text-rose-800 font-extrabold">✕</button>
+            </span>`).join('');
+    }
+
+    async function adminAddSubjectOption() {
+      const inp = el('adminNewSubjectInput');
+      const val = (inp?.value || '').trim();
+      if (!val) { alert('Masukkan nama mata pelajaran terlebih dahulu.'); return; }
+      if (!Array.isArray(sharedMadrasahData.subjects)) sharedMadrasahData.subjects = [];
+      if (!sharedMadrasahData.subjects.some(x => x.toLowerCase() === val.toLowerCase())) {
+        sharedMadrasahData.subjects.push(val);
+        await callServerApi({ action: 'admin_save_shared', token: currentSession.token, subjects: sharedMadrasahData.subjects });
+      }
+      if (inp) inp.value = '';
+      renderAdminSubjectsChips();
+      const inboxMsgs = sharedMadrasahData.adminInboxMessages || [];
+      setHtml('adminInboxPanelList', inboxMsgs.length === 0
+        ? `<p class="text-xs text-slate-400 text-center py-4">Belum ada pesan masuk dari guru.</p>`
+        : inboxMsgs.map(m => `
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 space-y-1.5">
+              <div class="flex justify-between items-center text-[11px]">
+                <span class="font-extrabold text-emerald-950">Pengirim: ${escapeHtml(m.fromName || m.fromUsername || '-')}${m.fromUsername ? ` (@${escapeHtml(m.fromUsername)})` : ''}</span>
+                <div class="flex items-center gap-2">
+                  <span class="text-slate-600 font-semibold">${formatDateIndo((m.createdAt || todayIso).slice(0, 10))}</span>
+                  <button type="button" onclick="deleteHelpChatMessage('${m.id}')" class="text-rose-600 hover:underline font-bold">Hapus</button>
+                </div>
+              </div>
+              <p class="text-xs font-bold text-amber-800">Topik: ${escapeHtml(m.subject || 'Kendala Aplikasi')}</p>
+              <p class="text-xs text-slate-900 whitespace-pre-wrap">${escapeHtml(m.message)}</p>
+              ${(m.replies && m.replies.length > 0) ? `
+                <div class="pl-3 border-l-2 border-emerald-500 space-y-1">
+                  ${m.replies.map(r => `<p class="text-[11px] text-emerald-950"><b>${escapeHtml(r.fromName)}:</b> ${escapeHtml(r.message)}</p>`).join('')}
+                </div>` : ''}
+              <div class="flex gap-1.5 pt-1">
+                <input type="text" id="panelReplyInput_${m.id}" placeholder="Balas pesan ${escapeHtml(m.fromName || 'guru')}..." class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1 text-xs bg-white" />
+                <button type="button" onclick="const v=el('panelReplyInput_${m.id}').value;if(v.trim()){el('helpChatMessagesList').insertAdjacentHTML('beforeend','<input id=replyInput_${m.id} value=\"'+escapeHtml(v)+'\" type=hidden>');replyToHelpChatMessage('${m.id}');}" class="bg-emerald-700 text-white text-[11px] font-bold px-3 py-1 rounded-lg">Kirim Balasan</button>
+              </div>
+            </div>`).join(''));
+      renderTeacherSubjectDropdown();
+    }
+
+    async function adminRemoveSubjectOption(idx) {
+      if (!Array.isArray(sharedMadrasahData.subjects)) return;
+      const removed = sharedMadrasahData.subjects[idx];
+      if (!confirm(`Hapus mata pelajaran "${removed}" dari daftar pilihan?`)) return;
+      sharedMadrasahData.subjects.splice(idx, 1);
+      await callServerApi({ action: 'admin_save_shared', token: currentSession.token, subjects: sharedMadrasahData.subjects });
+      renderAdminSubjectsChips();
+      renderTeacherSubjectDropdown();
+    }
+
     function renderAdminPanel() {
       if (currentSession?.role !== 'admin') {
         el('view-admin_panel')?.classList.add('hidden');
         return;
       }
+      renderAdminSubjectsChips();
       const mClasses = sharedMadrasahData.masterClasses || [];
       if (adminSelectedMasterClassId && !mClasses.some(c => c.id === adminSelectedMasterClassId)) {
         adminSelectedMasterClassId = null;
@@ -3791,11 +4219,16 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
 
       renderAdminSelectedClassStudents();
 
-      setHtml('adminUsersTableBody', adminCachedUsers.map(u => `
+      setHtml('adminUsersTableBody', adminCachedUsers.map(u => {
+        const shownSubj = (u.username === currentSession.username && userWorkspace.subject)
+          ? userWorkspace.subject
+          : (u.subject || '-');
+        return `
         <tr>
           <td class="py-2.5 px-3 font-bold">${escapeHtml(u.fullName)}</td>
           <td class="py-2.5 px-3 font-mono text-[11px]">${escapeHtml(u.username)}</td>
           <td class="py-2.5 px-3">${escapeHtml(u.whatsapp || '-')}</td>
+          <td class="py-2.5 px-3 font-bold text-emerald-900">${escapeHtml(shownSubj)}</td>
           <td class="py-2.5 px-3">
             <select onchange="adminChangeUserRole('${u.username}', this.value)" class="border rounded-lg px-2 py-1 text-xs font-bold bg-white" ${u.username === currentSession.username ? 'disabled' : ''}>
               <option value="guru" ${u.role === 'guru' ? 'selected' : ''}>Guru (Biasa)</option>
@@ -3808,7 +4241,8 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
             <button type="button" onclick="adminAuditUser('${u.username}')" class="text-xs bg-indigo-50 text-indigo-700 font-bold px-2.5 py-1 rounded-lg">Lihat Data</button>
             <button type="button" onclick="adminResetUserPassword('${u.username}')" class="text-xs bg-amber-50 text-amber-800 font-bold px-2.5 py-1 rounded-lg">Reset Sandi</button>
           </td>
-        </tr>`).join(''));
+        </tr>`;
+      }).join(''));
     }
 
     async function saveAdminGeminiKey() {
@@ -4064,7 +4498,7 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
 
     function drawPdfKopHeader(doc, title, subtitle) {
       const sp = userWorkspace.schoolProfile || {};
-      const pw = doc.internal.pageSize.getWidth();
+      const pw = doc.internal.pageSize.getWidth(); doc.setTextColor(0, 0, 0); doc.setDrawColor(0, 0, 0);
       const l1 = sp.kopLine1 || 'KEMENTERIAN AGAMA REPULBIK INDONESIA';
       const l2 = sp.kopLine2 || 'MADRASAH IBTIDAIYAH NEGERI 5 PESISIR SELATAN';
       const l3 = sp.kopLine3 || 'KECAMATAN BAYANG KABUPATEN PESISIR SELATAN';
@@ -4081,7 +4515,7 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
       doc.text(l3, pw / 2, 23, { align: 'center' });
       doc.setFont('times', 'normal'); doc.setFontSize(9.5);
       doc.text(l4, pw / 2, 28, { align: 'center' });
-      doc.setLineWidth(0.9); doc.line(14, 31, pw - 14, 31);
+      doc.setTextColor(0, 0, 0); doc.setDrawColor(0, 0, 0); doc.setLineWidth(0.9); doc.line(14, 31, pw - 14, 31);
       doc.setFont('times', 'bold'); doc.setFontSize(11);
       doc.text(title, 14, 38);
       doc.setFont('times', 'normal'); doc.setFontSize(10);
@@ -4137,7 +4571,7 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
           const sc = computeStudentGrade(sd, b.rec);
           return [i + 1, st.name, st.nis || '-', sc.avgTask, sc.effUas, sc.finalScore, getStudentEkskulRaporSummary(st.id) || '-', `${sd.hadir||0}/${sd.sakit||0}/${sd.izin||0}/${sd.alpa||0}`, sd.raporNote || '-'];
         }),
-        styles: { font: 'times', fontSize: 10 }
+        styles: { font: 'times', fontSize: 10, textColor: [0, 0, 0], lineColor: [0, 0, 0] }, headStyles: { textColor: [0, 0, 0], fillColor: [230, 230, 230] }
       });
       drawPdfSignature(doc);
       doc.save(`PODIUM_${b.mc.name}.pdf`);
@@ -4164,7 +4598,7 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
           ['Kehadiran (H/S/I/A)', `${sd.hadir||0} / ${sd.sakit||0} / ${sd.izin||0} / ${sd.alpa||0}`],
           ['Catatan Guru', sd.raporNote || '-']
         ],
-        styles: { font: 'times', fontSize: 11 }
+        styles: { font: 'times', fontSize: 11, textColor: [0, 0, 0], lineColor: [0, 0, 0] }, headStyles: { textColor: [0, 0, 0], fillColor: [230, 230, 230] }
       });
       drawPdfSignature(doc);
       doc.save(`Rapor_${st.name.replace(/\s+/g, '_')}.pdf`);
@@ -4193,7 +4627,7 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
         startY,
         head: [['No', 'Tanggal', 'Kelas', 'Pertemuan', 'Materi Pokok', 'Tujuan', 'Tindak Lanjut']],
         body: (p.journals || []).map((j, i) => [i + 1, j.date, j.className, j.meeting || '-', j.topic, j.objective || '-', j.reflection || '-']),
-        styles: { font: 'times', fontSize: 10 }
+        styles: { font: 'times', fontSize: 10, textColor: [0, 0, 0], lineColor: [0, 0, 0] }, headStyles: { textColor: [0, 0, 0], fillColor: [230, 230, 230] }
       });
       drawPdfSignature(doc);
       doc.save(`PODIUM_Jurnal_${todayIso}.pdf`);
@@ -4241,7 +4675,7 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
       const subj = (el('aiSubjectInput')?.value || userWorkspace.subject || 'Mapel').trim().replace(/[^a-zA-Z0-9_-]+/g, '_');
       const topic = (el('aiTopicInput')?.value || currentAiMode).trim().replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 30);
       const fileName = `PODIUM_${currentAiMode}_${subj}_${topic}_${todayIso}.doc`;
-      const wordHtml = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><style>body{font-family:'Times New Roman',serif;font-size:12pt;line-height:1.4;} table{border-collapse:collapse;width:100%;} td,th{border:1px solid #333;padding:5px;}</style></head><body>${htmlContent}</body></html>`;
+      const wordHtml = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><style>body{font-family:'Times New Roman',serif;font-size:12pt;line-height:1.4;color:#000000;} *{color:#000000 !important;} table{border-collapse:collapse;width:100%;color:#000000;} td,th{border:1px solid #000000;padding:5px;color:#000000;}</style></head><body>${htmlContent}</body></html>`;
       const blob = new Blob(['\ufeff', wordHtml], { type: 'application/msword' });
 
       if (blob.size > MAX_UPLOAD_BYTES) {
@@ -4282,7 +4716,8 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
       }
     }
 
-    function openHelpChatModal() {
+    async function openHelpChatModal() {
+      try { await syncAllFromServer(false); } catch (e) {}
       if (!Array.isArray(userWorkspace.adminHelpMessages)) userWorkspace.adminHelpMessages = [];
       const adminObj = (adminCachedUsers || []).find(u => u.role === 'admin');
       setText('adminWaContactInfo', adminObj?.whatsapp
@@ -4290,42 +4725,132 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
         : 'Buka chat WhatsApp langsung ke Admin Madrasah.');
       renderHelpChatMessages();
       openModal('helpChatModal');
+
+      try {
+        const res = await callServerApi({ action: 'mark_chat_read', token: currentSession.token });
+        if (res.shared) sharedMadrasahData = { ...sharedMadrasahData, ...res.shared };
+        renderNotificationsAndUniformBanner(false);
+      } catch (e) {}
+    }
+
+    function getVisibleChatThreadsForCurrentUser() {
+      const isAdmin = currentSession?.role === 'admin';
+      const serverInbox = Array.isArray(sharedMadrasahData.adminInboxMessages) ? sharedMadrasahData.adminInboxMessages : [];
+      if (isAdmin) return serverInbox;
+      const mine = serverInbox.filter(m => m.fromUsername === currentSession?.username);
+      if (mine.length > 0) return mine;
+      return userWorkspace.adminHelpMessages || [];
     }
 
     function renderHelpChatMessages() {
-      const msgs = userWorkspace.adminHelpMessages || [];
+      const isAdmin = currentSession?.role === 'admin';
+      const msgs = getVisibleChatThreadsForCurrentUser();
+
       setHtml('helpChatMessagesList', msgs.length === 0
-        ? `<p class="text-xs text-slate-400 text-center py-6">Belum ada riwayat pesan kendala. Kirim pesan di bawah atau klik Chat WA Admin.</p>`
+        ? `<p class="text-xs text-slate-400 text-center py-6">${isAdmin ? 'Belum ada pesan masuk dari guru.' : 'Belum ada riwayat pesan kendala. Kirim pesan di bawah atau klik Chat WA Admin.'}</p>`
         : msgs.map(m => `
-            <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1">
-              <div class="flex justify-between text-[10px] text-slate-500">
-                <b class="text-emerald-800">${escapeHtml(m.subject || 'Kendala Aplikasi')}</b>
-                <span>${formatDateIndo((m.createdAt || todayIso).slice(0, 10))}</span>
+            <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+              <div class="flex justify-between items-center gap-2 text-[10px]">
+                <b class="text-emerald-900">${escapeHtml(m.subject || 'Kendala Aplikasi')}</b>
+                <div class="flex items-center gap-2">
+                  <span class="text-slate-700 font-semibold">${formatDateIndo((m.createdAt || todayIso).slice(0, 10))}</span>
+                  <button type="button" onclick="deleteHelpChatMessage('${m.id}')" class="text-rose-600 hover:underline font-bold">Hapus</button>
+                </div>
               </div>
-              <p class="text-xs text-slate-800 whitespace-pre-wrap">${escapeHtml(m.message)}</p>
+              <p class="text-[11px] font-bold text-slate-900">Pengirim: ${escapeHtml(m.fromName || m.fromUsername || '-')}${m.fromUsername ? ` (@${escapeHtml(m.fromUsername)})` : ''}</p>
+              <p class="text-xs text-slate-900 whitespace-pre-wrap">${escapeHtml(m.message)}</p>
+              ${(m.replies && m.replies.length > 0) ? `
+                <div class="pl-3 border-l-2 border-emerald-500 space-y-1.5 pt-1">
+                  ${m.replies.map(r => `
+                    <div class="p-2 rounded-lg bg-emerald-50 text-xs">
+                      <p class="text-[10px] font-extrabold text-emerald-900">${escapeHtml(r.fromName || 'Admin')} (${escapeHtml(getRoleLabel(r.fromRole || 'admin'))}) • ${formatDateIndo((r.createdAt || todayIso).slice(0, 10))}</p>
+                      <p class="text-slate-900 whitespace-pre-wrap mt-0.5">${escapeHtml(r.message)}</p>
+                    </div>`).join('')}
+                </div>` : ''}
+              <div class="flex gap-1.5 pt-1">
+                <input type="text" id="replyInput_${m.id}" placeholder="${isAdmin ? 'Tulis balasan untuk guru...' : 'Tulis balasan lanjutan...'}" class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1 text-xs" />
+                <button type="button" onclick="replyToHelpChatMessage('${m.id}')" class="bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">Balas</button>
+              </div>
             </div>`).join(''));
     }
 
-    function sendHelpChatToAdmin(e) {
+    async function replyToHelpChatMessage(msgId) {
+      const inp = el('replyInput_' + msgId);
+      const replyText = (inp?.value || '').trim();
+      if (!replyText) return;
+      try {
+        const res = await callServerApi({
+          action: 'reply_admin_chat',
+          token: currentSession.token,
+          messageId: msgId,
+          replyText
+        });
+        if (res.shared) sharedMadrasahData = { ...sharedMadrasahData, ...res.shared };
+        if (inp) inp.value = '';
+        renderHelpChatMessages();
+        if (currentMainView === 'admin_panel') renderAdminPanel();
+        alert('Balasan terkirim! Penerima akan mendapatkan notifikasi & suara peringatan.');
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function deleteHelpChatMessage(msgId) {
+      if (!confirm('Hapus riwayat pesan ini?')) return;
+      userWorkspace.adminHelpMessages = (userWorkspace.adminHelpMessages || []).filter(m => m.id !== msgId);
+      sharedMadrasahData.adminInboxMessages = (sharedMadrasahData.adminInboxMessages || []).filter(m => m.id !== msgId);
+      saveUserWorkspace();
+      try {
+        const res = await callServerApi({
+          action: 'delete_admin_chat',
+          token: currentSession.token,
+          messageId: msgId
+        });
+        if (res.shared) sharedMadrasahData = { ...sharedMadrasahData, ...res.shared };
+      } catch (e) {}
+      renderHelpChatMessages();
+      if (currentMainView === 'admin_panel') renderAdminPanel();
+    }
+
+    async function sendHelpChatToAdmin(e) {
       e.preventDefault();
       const subj = (el('helpChatSubjectInput')?.value || '').trim() || 'Kendala Aplikasi';
       const msg = (el('helpChatMessageInput')?.value || '').trim();
       if (!msg) return;
-      if (!Array.isArray(userWorkspace.adminHelpMessages)) userWorkspace.adminHelpMessages = [];
-      userWorkspace.adminHelpMessages.unshift({
+
+      const entry = {
         id: 'msg_' + Date.now(),
         fromUsername: currentSession?.username || '',
         fromName: currentSession?.fullName || '',
         subject: subj,
         message: msg,
-        createdAt: new Date().toISOString()
-      });
+        createdAt: new Date().toISOString(),
+        readByAdmin: false,
+        readByUser: true,
+        replies: []
+      };
+
+      if (!Array.isArray(userWorkspace.adminHelpMessages)) userWorkspace.adminHelpMessages = [];
+      userWorkspace.adminHelpMessages.unshift(entry);
+      if (!Array.isArray(sharedMadrasahData.adminInboxMessages)) sharedMadrasahData.adminInboxMessages = [];
+      sharedMadrasahData.adminInboxMessages.unshift(entry);
+
+      try {
+        const res = await callServerApi({
+          action: 'send_admin_chat',
+          token: currentSession.token,
+          subject: subj,
+          message: msg
+        });
+        if (res.shared) sharedMadrasahData = { ...sharedMadrasahData, ...res.shared };
+      } catch (err) {}
+
       saveUserWorkspace();
       el('helpChatSubjectInput').value = '';
       el('helpChatMessageInput').value = '';
       renderHelpChatMessages();
-      if (confirm('Pesan kendala Anda sudah dicatat! Apakah Anda juga ingin meneruskannya langsung ke WhatsApp Admin sekarang?')) {
-        openWhatsAppBroadcastMessage(`*CHAT KENDALA PODIUM*\nDari: ${currentSession?.fullName || '-'} (@${currentSession?.username || '-'})\nTopik: ${subj}\n\n${msg}`);
+      if (confirm(`Pesan dari ${entry.fromName} sudah dikirim ke akun Admin (disertai notifikasi & suara)! Apakah Anda juga ingin meneruskannya ke WhatsApp Admin sekarang?`)) {
+        openWhatsAppBroadcastMessage(`*CHAT KENDALA PODIUM*\nDari: ${entry.fromName} (@${entry.fromUsername})\nTopik: ${subj}\n\n${msg}`);
       }
     }
 
@@ -4344,9 +4869,9 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
     function openModal(id) { const m = el(id); if (m) { m.classList.remove('hidden'); m.classList.add('flex'); } }
     function closeModal(id) { const m = el(id); if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } }
 
-    function refreshAllUI() {
+    function refreshAllUI(triggerSoundOnNew = false) {
       renderPeriodControls();
-      renderNotificationsAndUniformBanner();
+      renderNotificationsAndUniformBanner(triggerSoundOnNew);
       renderDashboard();
       if (currentMainView === 'reguler') renderRegulerWorkspace();
       else if (currentMainView === 'jurnal') renderJournalView();
@@ -4399,6 +4924,11 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
         [100, 300, 700, 1500, 3000].forEach(ms => setTimeout(clearIfNotUrl, ms));
       });
       setInterval(clearIfNotUrl, 1200);
+      setInterval(() => {
+        if (currentSession && serverUrl) {
+          syncAllFromServer(false, true);
+        }
+      }, 20000);
     })();
   </script>
 </body>
