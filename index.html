@@ -63,7 +63,7 @@
         <div id="authAlertBox" class="hidden text-xs p-3 rounded-xl font-medium"></div>
 
         <!-- Pengaturan URL Server (Otomatis sembunyi jika DEFAULT_SERVER_URL sudah diisi Admin di kode) -->
-        <div id="serverUrlSetupBox" class="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+        <div id="serverUrlSetupBox" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-bold text-amber-900">Koneksi Server Madrasah</span>
             <button type="button" onclick="openAppsScriptModal()" class="text-[11px] text-emerald-700 font-bold underline">Salin Script Server</button>
@@ -4382,6 +4382,24 @@ Format keluaran dalam HTML bersih dengan tabel/poin terstruktur tanpa blok markd
       } catch (e) {}
       refreshIconsSafe();
     });
+
+    // Pengaman lanjutan anti-autofill username ke kolom URL Server
+    (function attachServerUrlAutofillGuard() {
+      const clearIfNotUrl = () => {
+        const inp = el('authServerUrlInput');
+        if (!inp) return;
+        const v = (inp.value || '').trim();
+        if (v && !/^https?:\/\//i.test(v)) {
+          inp.value = '';
+        }
+      };
+      document.addEventListener('DOMContentLoaded', clearIfNotUrl);
+      window.addEventListener('load', () => {
+        clearIfNotUrl();
+        [100, 300, 700, 1500, 3000].forEach(ms => setTimeout(clearIfNotUrl, ms));
+      });
+      setInterval(clearIfNotUrl, 1200);
+    })();
   </script>
 </body>
 </html>
