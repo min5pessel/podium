@@ -3172,7 +3172,7 @@ ATURAN KESERAGAMAN FORMAT (WAJIB SAMA UNTUK SEMUA GURU):
 7. Blok Tanda Tangan di bagian akhir: Diketahui Oleh Kepala Madrasah (Irhamur Kudra, S.Ag / NIP. 197207182007011021) di kiri dan Guru Mata Pelajaran (${teacherName}) di kanan.
 
 ${tplSection}PENTING: Seluruh isi materi, aktivitas, soal/asesmen, dan bahasa wajib murni untuk Mata Pelajaran ${subject} dan Materi ${topic} (tidak mencampur konten lintas mapel).
-Format keluaran dalam HTML bersih (gunakan tag <h3>, <h4>, <p>, <ul>, <li>, <table border="1" cellpadding="6" style="border-collapse:collapse;width:100%;font-family:'Times New Roman',Times,serif;">) tanpa blok markdown ```html.`;
+Format keluaran dalam HTML bersih (gunakan tag <h3>, <h4>, <p>, <ul>, <li>, <table border="1" cellpadding="6" style="border-collapse:collapse;width:100%;font-family:'Times New Roman',Times,serif;">) tanpa blok markdown \`\`\`html.`;
       } else if (currentAiMode === 'lkpd') {
         const extra = el('aiLkpdInstructions')?.value || '';
         prompt = `Susunlah Lembar Kerja Peserta Didik (LKPD) siap cetak untuk madrasah:
