@@ -1983,7 +1983,26 @@ function doPost(e) {
           };
         });
       }
+      if (!sharedData.presenceMap || typeof sharedData.presenceMap !== 'object') sharedData.presenceMap = {};
+      sharedData.presenceMap[authUser.username] = new Date().toISOString();
+      writeJsonFile_(root, SHARED_FILE, sharedData);
+      if (authUser.role === 'admin' && Array.isArray(extra.usersList)) {
+        extra.usersList = extra.usersList.map(item => ({
+          ...item,
+          lastAccess: sharedData.presenceMap[item.username] || item.lastAccess || ''
+        }));
+      }
       return jsonOut_({ ok: true, shared: sharedData, workspace: workspace, extra: extra });
+    }
+
+    // 3b. HEARTBEAT / LAST ACCESS PING (CEPAT & RINGAN)
+    if (action === 'heartbeat') {
+      const latestUsersMap = readJsonFile_(root, USERS_FILE, usersMap);
+      if (latestUsersMap[authUser.username]) {
+        latestUsersMap[authUser.username].lastAccess = new Date().toISOString();
+        writeJsonFile_(root, USERS_FILE, latestUsersMap);
+      }
+      return jsonOut_({ ok: true, lastAccess: new Date().toISOString() });
     }
 
     // 4. SIMPAN WORKSPACE GURU & SINKRON MATA PELAJARAN KE PROFIL USER
@@ -2444,6 +2463,7 @@ function doPost(e) {
       applyRolePermissionsUI();
       ensurePeriodData();
       switchMainView('dashboard');
+      sendPresenceHeartbeat();
       syncAllFromServer(false);
     }
 
@@ -5741,11 +5761,19 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
         [100, 300, 700, 1500, 3000].forEach(ms => setTimeout(clearIfNotUrl, ms));
       });
       setInterval(clearIfNotUrl, 1200);
+      async function sendPresenceHeartbeat() {
+        if (!currentSession || !serverUrl) return;
+        try {
+          await callServerApi({ action: 'heartbeat', token: currentSession.token });
+        } catch (e) {}
+      }
+
       setInterval(() => {
         if (currentSession && serverUrl && !document.hidden) {
+          sendPresenceHeartbeat();
           syncAllFromServer(false, true);
         }
-      }, 30000);
+      }, 25000);
       document.addEventListener('visibilitychange', () => {
         if (currentSession && serverUrl) {
           syncAllFromServer(false, true);
