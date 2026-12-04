@@ -1844,14 +1844,24 @@ function verifyToken_(token, usersMap) {
 }
 
 function doGet(e) {
+  if (e && e.parameter && e.parameter.action && e.parameter.token) {
+    return handleApiAction_({
+      action: e.parameter.action,
+      token: e.parameter.token
+    });
+  }
   return jsonOut_({ ok: true, service: 'PODIUM Server Active' });
 }
 
 function doPost(e) {
+  const body = JSON.parse((e && e.postData && e.postData.contents) ? e.postData.contents : '{}');
+  return handleApiAction_(body);
+}
+
+function handleApiAction_(body) {
   const lock = LockService.getScriptLock();
   try {
     lock.tryLock(10000);
-    const body = JSON.parse((e && e.postData && e.postData.contents) ? e.postData.contents : '{}');
     const action = body.action || '';
     const root = getRootFolder_();
     const usersMap = readJsonFile_(root, USERS_FILE, {});
@@ -1991,10 +2001,17 @@ function doPost(e) {
       writeJsonFile_(root, SHARED_FILE, freshShared);
       sharedData.presenceMap = freshShared.presenceMap;
       if (authUser.role === 'admin' && Array.isArray(extra.usersList)) {
-        extra.usersList = extra.usersList.map(item => ({
-          ...item,
-          lastAccess: freshShared.presenceMap[item.username] || item.lastAccess || ''
-        }));
+        extra.usersList = extra.usersList.map(item => {
+          const pTs = freshShared.presenceMap[item.username] || '';
+          const uTs = item.lastAccess || '';
+          const pMs = pTs ? new Date(pTs).getTime() : 0;
+          const uMs = uTs ? new Date(uTs).getTime() : 0;
+          const bestIso = (pMs >= uMs) ? (pTs || uTs) : (uTs || pTs);
+          return {
+            ...item,
+            lastAccess: bestIso
+          };
+        });
       }
       return jsonOut_({ ok: true, shared: freshShared, workspace: workspace, extra: extra });
     }
@@ -5797,9 +5814,9 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
       setInterval(() => {
         if (currentSession && serverUrl && !document.hidden) {
           sendPresenceHeartbeat();
-          syncAllFromServer(false, true);
+          syncAllFromServer(false, true, currentMainView === 'admin_panel');
         }
-      }, 15000);
+      }, 8000);
       document.addEventListener('visibilitychange', () => {
         if (currentSession && serverUrl) {
           syncAllFromServer(false, true);
