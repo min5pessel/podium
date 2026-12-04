@@ -1644,7 +1644,7 @@
     // =========================================================================
     // KONFIGURASI SERVER 1 GOOGLE DRIVE (DIISI ADMIN SEKALI SAJA)
     // =========================================================================
-    const DEFAULT_SERVER_URL = "https://script.google.com/macros/s/AKfycbwxDyNDttnocgJHvSQ_wFboQ3uK3psBpxf0rHiTIhFR2vkcFuqnSSssGt7d8istIJ-l/exec"; // <-- Admin menempelkan URL Web App (/exec) di sini sebelum dibagikan ke guru
+    const DEFAULT_SERVER_URL = "https://script.google.com/macros/s/AKfycby1Q-Wu91wFm9Szn6ZyH7-pLDYWky57dr57uFrLtor7PWMt6U9ByxDaU_k98XvSkTzh_w/exec"; // <-- Admin menempelkan URL Web App (/exec) di sini sebelum dibagikan ke guru
     const DEFAULT_AI_SERVER_URL = ""; // <-- Opsional: isi URL Web App (/exec) proyek Google Apps Script khusus AI jika ingin dipisah dari server utama
     const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // Batas ketat 2 MB per file (Poin 8)
     const SESSION_KEY = "podium_active_session_v1";
@@ -2242,7 +2242,7 @@ function doPost(e) {
     async function callServerApi(payload) {
       if (!serverUrl) throw new Error('URL Server Google Apps Script belum diisi.');
       const controller = new AbortController();
-      const timeoutMs = payload?.action === 'upload_vault_file' ? 45000 : 25000;
+      const timeoutMs = payload?.action === 'generate_ai' ? 95000 : (payload?.action === 'upload_vault_file' ? 60000 : 30000);
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       let res;
       try {
@@ -3979,15 +3979,33 @@ Gunakan tag HTML bersih (Times New Roman 12pt, <table border="1" cellpadding="6"
         const aiEndpoint = (DEFAULT_AI_SERVER_URL || "").trim();
         let res;
         if (aiEndpoint) {
-          const aiHttpRes = await fetch(aiEndpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              action: 'generate_ai',
-              prompt
-            })
-          });
-          res = await aiHttpRes.json();
+          const aiController = new AbortController();
+          const aiTimer = setTimeout(() => aiController.abort(), 95000);
+          let aiHttpRes;
+          try {
+            aiHttpRes = await fetch(aiEndpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'generate_ai',
+                prompt
+              }),
+              signal: aiController.signal
+            });
+          } catch (aiNetErr) {
+            clearTimeout(aiTimer);
+            if (aiNetErr && aiNetErr.name === 'AbortError') {
+              throw new Error('Waktu koneksi ke Server AI habis (timeout 95 detik). Coba singkat rincian atau klik Susun Perangkat Ajar Sekarang lagi.');
+            }
+            throw aiNetErr;
+          }
+          clearTimeout(aiTimer);
+          const aiRawText = await aiHttpRes.text();
+          try {
+            res = JSON.parse(aiRawText);
+          } catch (aiParseErr) {
+            throw new Error('Respons Server AI tidak valid (bukan JSON). Pastikan deployment AI Gateway sudah di-deploy sebagai New version.');
+          }
           if (!res.ok) throw new Error(res.error || 'Gagal mendapatkan respons dari Server AI.');
         } else {
           res = await callServerApi({
