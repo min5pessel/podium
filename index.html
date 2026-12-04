@@ -1904,11 +1904,9 @@ function doPost(e) {
         role: role,
         salt: salt,
         passHash: hashPassword_(pass, salt),
-        createdAt: new Date().toISOString()
+        createdAt: new Date().toISOString(),
+        lastAccess: new Date().toISOString()
       };
-      writeJsonFile_(root, USERS_FILE, usersMap);
-
-      user.lastAccess = new Date().toISOString();
       writeJsonFile_(root, USERS_FILE, usersMap);
       const token = createSessionToken_(uname);
       const userFolder = getOrCreateSubFolder_(root, 'User_' + uname);
@@ -1932,6 +1930,8 @@ function doPost(e) {
       if (!user || hashPassword_(pass, user.salt) !== user.passHash) {
         return jsonOut_({ ok: false, error: 'Username atau kata sandi salah.' });
       }
+      user.lastAccess = new Date().toISOString();
+      writeJsonFile_(root, USERS_FILE, usersMap);
       const token = createSessionToken_(uname);
       const userFolder = getOrCreateSubFolder_(root, 'User_' + uname);
       const workspace = readJsonFile_(userFolder, 'workspace.json', null);
@@ -1963,12 +1963,13 @@ function doPost(e) {
       if (authUser.role === 'admin' || authUser.role === 'kepala_madrasah') {
         extra.totalTeachers = Object.keys(usersMap).length;
       }
-      if (usersMap[authUser.username]) {
-        usersMap[authUser.username].lastAccess = new Date().toISOString();
-        writeJsonFile_(root, USERS_FILE, usersMap);
+      const latestUsersMap = readJsonFile_(root, USERS_FILE, usersMap);
+      if (latestUsersMap[authUser.username]) {
+        latestUsersMap[authUser.username].lastAccess = new Date().toISOString();
+        writeJsonFile_(root, USERS_FILE, latestUsersMap);
       }
       if (authUser.role === 'admin') {
-        extra.usersList = Object.values(usersMap).map(u => {
+        extra.usersList = Object.values(latestUsersMap).map(u => {
           let uSubj = u.subject || '';
           if (!uSubj) {
             try {
@@ -4894,7 +4895,7 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
           : (u.subject || '-');
         const rawLast = (u.username === currentSession.username) ? new Date().toISOString() : (u.lastAccess || '');
         const lastMs = rawLast ? new Date(rawLast).getTime() : 0;
-        const isOnline = (u.username === currentSession.username) || (lastMs > 0 && (Date.now() - lastMs) <= 120000);
+        const isOnline = (u.username === currentSession.username) || (lastMs > 0 && (Date.now() - lastMs) <= 300000);
         const lastFormatted = lastMs > 0
           ? new Date(lastMs).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
           : 'Belum tercatat';
