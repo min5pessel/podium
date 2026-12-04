@@ -1645,6 +1645,7 @@
     // KONFIGURASI SERVER 1 GOOGLE DRIVE (DIISI ADMIN SEKALI SAJA)
     // =========================================================================
     const DEFAULT_SERVER_URL = "https://script.google.com/macros/s/AKfycbwxDyNDttnocgJHvSQ_wFboQ3uK3psBpxf0rHiTIhFR2vkcFuqnSSssGt7d8istIJ-l/exec"; // <-- Admin menempelkan URL Web App (/exec) di sini sebelum dibagikan ke guru
+    const DEFAULT_AI_SERVER_URL = ""; // <-- Opsional: isi URL Web App (/exec) proyek Google Apps Script khusus AI jika ingin dipisah dari server utama
     const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // Batas ketat 2 MB per file (Poin 8)
     const SESSION_KEY = "podium_active_session_v1";
     const TEMP_URL_KEY = "podium_server_url_override";
@@ -2172,9 +2173,13 @@ function doPost(e) {
       if (!apiKey) {
         return jsonOut_({ ok: false, error: 'Gemini API Key belum diatur oleh Admin di Panel Pengelola Madrasah.' });
       }
-      const cachedModel = props.getProperty('GEMINI_FAST_MODEL') || 'gemini-2.5-flash';
+      let cachedModel = props.getProperty('GEMINI_FAST_MODEL') || 'gemini-3.5-flash-lite';
+      if (/gemini-2\.5-flash-lite/i.test(cachedModel)) {
+        cachedModel = 'gemini-3.5-flash-lite';
+        props.setProperty('GEMINI_FAST_MODEL', cachedModel);
+      }
       const modelsToTry = [cachedModel];
-      ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite'].forEach(m => {
+      ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash'].forEach(m => {
         if (modelsToTry.indexOf(m) === -1) modelsToTry.push(m);
       });
 
@@ -2400,11 +2405,13 @@ function doPost(e) {
 
     async function syncAllFromServer(showToast = false, triggerSoundOnNew = false) {
       if (!currentSession || !serverUrl) return;
+      if (!showToast && (isSyncingFromServer || isSavingWorkspace || isWorkspaceDirty || isUploadingVault)) return;
+      isSyncingFromServer = true;
       if (!triggerSoundOnNew) setSyncStatus('syncing', 'Menyinkronkan data...');
       try {
         const res = await callServerApi({ action: 'sync_load', token: currentSession.token });
         if (res.shared) sharedMadrasahData = { ...sharedMadrasahData, ...res.shared };
-        if (res.workspace && Object.keys(res.workspace).length > 0) {
+        if (!isSavingWorkspace && !isWorkspaceDirty && res.workspace && Object.keys(res.workspace).length > 0) {
           userWorkspace = {
             ...userWorkspace,
             ...res.workspace,
@@ -2422,26 +2429,45 @@ function doPost(e) {
         if (showToast) alert('Seluruh data berhasil disegarkan dari server madrasah!');
       } catch (err) {
         setSyncStatus('error', 'Gagal sinkron');
+      } finally {
+        isSyncingFromServer = false;
       }
     }
 
     let saveDebounce = null;
-    function saveUserWorkspace() {
+    let isWorkspaceDirty = false;
+    let isSavingWorkspace = false;
+    let isSyncingFromServer = false;
+    let isUploadingVault = false;
+
+    function saveUserWorkspace(immediate = false) {
       if (!currentSession || !serverUrl) return;
+      isWorkspaceDirty = true;
       clearTimeout(saveDebounce);
       setSyncStatus('syncing', 'Menyimpan perubahan...');
-      saveDebounce = setTimeout(async () => {
+      const runSave = async () => {
+        if (isSavingWorkspace) {
+          saveDebounce = setTimeout(runSave, 500);
+          return;
+        }
+        isSavingWorkspace = true;
+        isWorkspaceDirty = false;
         try {
           await callServerApi({
             action: 'save_workspace',
             token: currentSession.token,
             workspace: userWorkspace
           });
-          setSyncStatus('ok', 'Terhubung ke Server');
+          setSyncStatus('ok', 'Tersimpan di Server');
         } catch (err) {
+          isWorkspaceDirty = true;
           setSyncStatus('error', 'Gagal menyimpan');
+        } finally {
+          isSavingWorkspace = false;
         }
-      }, 650);
+      };
+      if (immediate) runSave();
+      else saveDebounce = setTimeout(runSave, 650);
     }
 
     function setSyncStatus(mode, label) {
@@ -3923,11 +3949,26 @@ Gunakan tag HTML bersih (Times New Roman 12pt, <table border="1" cellpadding="6"
       refreshIconsSafe();
 
       try {
-        const res = await callServerApi({
-          action: 'generate_ai',
-          token: currentSession.token,
-          prompt
-        });
+        const aiEndpoint = (DEFAULT_AI_SERVER_URL || "").trim();
+        let res;
+        if (aiEndpoint) {
+          const aiHttpRes = await fetch(aiEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'generate_ai',
+              prompt
+            })
+          });
+          res = await aiHttpRes.json();
+          if (!res.ok) throw new Error(res.error || 'Gagal mendapatkan respons dari Server AI.');
+        } else {
+          res = await callServerApi({
+            action: 'generate_ai',
+            token: currentSession.token,
+            prompt
+          });
+        }
         let htmlResult = (res.text || '').replace(/^```html\s*/i, '').replace(/```\s*$/i, '').trim();
 
         const includeKop = (currentAiMode === 'lkpd' && el('aiIncludeKopChk')?.checked) || currentAiMode === 'minggu_efektif';
@@ -4223,7 +4264,7 @@ Gunakan tag HTML bersih (Times New Roman 12pt, <table border="1" cellpadding="6"
           createdAt: new Date().toISOString()
         });
       }
-      saveUserWorkspace();
+      saveUserWorkspace(true);
       closeModal('vaultFolderModal');
       renderVaultView();
     }
@@ -4254,41 +4295,46 @@ Gunakan tag HTML bersih (Times New Roman 12pt, <table border="1" cellpadding="6"
       if (files.length === 0) return;
       const prog = el('vaultUploadProgressBox');
       if (prog) prog.classList.remove('hidden');
+      isUploadingVault = true;
 
-      for (const file of files) {
-        // Validasi ketat 2 MB per file (Poin 8)
-        if (file.size > MAX_UPLOAD_BYTES) {
-          alert(`Berkas "${file.name}" (${formatBytes(file.size)}) ditolak karena melebihi batas maksimal 2 MB per file.`);
-          continue;
+      try {
+        for (const file of files) {
+          if (file.size > MAX_UPLOAD_BYTES) {
+            alert(`Berkas "${file.name}" (${formatBytes(file.size)}) ditolak karena melebihi batas maksimal 2 MB per file.`);
+            continue;
+          }
+          if (prog) prog.textContent = `Mengunggah "${file.name}" ke Server Madrasah...`;
+          try {
+            const b64 = await fileToBase64(file);
+            const res = await callServerApi({
+              action: 'upload_vault_file',
+              token: currentSession.token,
+              name: file.name,
+              mimeType: file.type || 'application/octet-stream',
+              base64: b64
+            });
+            if (!Array.isArray(userWorkspace.vaultIndex)) userWorkspace.vaultIndex = [];
+            userWorkspace.vaultIndex.push({
+              id: 'fil_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              kind: 'file',
+              name: file.name,
+              mimeType: file.type || 'application/octet-stream',
+              size: file.size,
+              parentId: currentVaultFolderId,
+              driveFileId: res.driveFileId,
+              createdAt: new Date().toISOString()
+            });
+            saveUserWorkspace(true);
+            renderVaultView();
+          } catch (err) {
+            alert(`Gagal mengunggah ${file.name}: ${err.message}`);
+          }
         }
-        if (prog) prog.textContent = `Mengunggah "${file.name}" ke Server Madrasah...`;
-        try {
-          const b64 = await fileToBase64(file);
-          const res = await callServerApi({
-            action: 'upload_vault_file',
-            token: currentSession.token,
-            name: file.name,
-            mimeType: file.type || 'application/octet-stream',
-            base64: b64
-          });
-          userWorkspace.vaultIndex.push({
-            id: 'fil_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-            kind: 'file',
-            name: file.name,
-            mimeType: file.type || 'application/octet-stream',
-            size: file.size,
-            parentId: currentVaultFolderId,
-            driveFileId: res.driveFileId,
-            createdAt: new Date().toISOString()
-          });
-          saveUserWorkspace();
-          renderVaultView();
-        } catch (err) {
-          alert(`Gagal mengunggah ${file.name}: ${err.message}`);
-        }
+      } finally {
+        isUploadingVault = false;
+        if (prog) prog.classList.add('hidden');
+        renderDashboard();
       }
-      if (prog) prog.classList.add('hidden');
-      renderDashboard();
     }
 
     async function fetchVaultBlobFromDrive(driveFileId, targetUsername = null) {
@@ -5272,11 +5318,17 @@ Gunakan tag HTML bersih (Times New Roman 12pt, <table border="1" cellpadding="6"
           createdAt: new Date().toISOString()
         });
         clearTimeout(saveDebounce);
-        await callServerApi({
-          action: 'save_workspace',
-          token: currentSession.token,
-          workspace: userWorkspace
-        });
+        isSavingWorkspace = true;
+        isWorkspaceDirty = false;
+        try {
+          await callServerApi({
+            action: 'save_workspace',
+            token: currentSession.token,
+            workspace: userWorkspace
+          });
+        } finally {
+          isSavingWorkspace = false;
+        }
         renderDashboard();
         if (currentMainView === 'berkas') renderVaultView();
         if (confirm(`Dokumen "${fileName}" berhasil tersimpan permanen di Berkas Pribadi! Buka menu Berkas Pribadi sekarang?`)) {
@@ -5595,10 +5647,10 @@ Gunakan tag HTML bersih (Times New Roman 12pt, <table border="1" cellpadding="6"
       });
       setInterval(clearIfNotUrl, 1200);
       setInterval(() => {
-        if (currentSession && serverUrl) {
+        if (currentSession && serverUrl && !document.hidden) {
           syncAllFromServer(false, true);
         }
-      }, 12000);
+      }, 30000);
       document.addEventListener('visibilitychange', () => {
         if (currentSession && serverUrl) {
           syncAllFromServer(false, true);
