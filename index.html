@@ -808,26 +808,46 @@
                 </div>
               </div>
 
-              <!-- Box Khusus Template RPP Pribadi Anda (Poin 12a) -->
+              <!-- Box Khusus Template RPP Pribadi Anda -->
               <div id="aiRppTemplateBox" class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
-                <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold text-emerald-950">Template Acuan RPP Anda</span>
+                <div class="flex items-center justify-between gap-2">
+                  <label class="inline-flex items-center gap-2 text-xs font-bold text-emerald-950 cursor-pointer">
+                    <input type="checkbox" id="aiUseTemplateChk" checked onchange="toggleAiRppTemplateEditor(this.checked)" />
+                    <span>Ikuti Template Acuan RPP</span>
+                  </label>
                   <label class="text-[11px] bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold px-2 py-1 rounded-lg cursor-pointer">
                     Unggah .docx Template
                     <input type="file" accept=".docx,.txt" onchange="importRppTemplateDocx(event)" class="hidden" />
                   </label>
                 </div>
-                <p class="text-[10px] text-emerald-800">Masukkan kerangka/contoh RPP pribadi Anda (misalnya RPP Bahasa Inggris). AI hanya meniru <b>struktur & formatnya</b>, tanpa mencampuri isi mata pelajaran lain.</p>
-                <textarea id="aiRppTemplateText" rows="5" onchange="saveCustomRppTemplate(this.value)" placeholder="Tempel kerangka/contoh RPP standar Anda di sini atau unggah file .docx di atas..." class="w-full border border-emerald-300 rounded-xl p-2.5 text-[11px] bg-white"></textarea>
+                <div id="aiRppTemplateEditorWrap" class="space-y-1.5">
+                  <p class="text-[10px] text-emerald-800">Jika dicentang, AI mengikuti kerangka/contoh RPP Anda. Jika tidak dicentang, AI menyusun struktur sesuai permintaan Anda.</p>
+                  <textarea id="aiRppTemplateText" rows="4" onchange="saveCustomRppTemplate(this.value)" placeholder="Tempel kerangka/contoh RPP standar Anda di sini atau unggah file .docx di atas..." class="w-full border border-emerald-300 rounded-xl p-2 text-[11px] bg-white"></textarea>
+                </div>
               </div>
 
-              <!-- Box Khusus LKPD (Opsi Kop Resmi Sekolah - Poin 12b) -->
+              <!-- Box Khusus LKPD (Rincian LKPD) -->
               <div id="aiLkpdOptionsBox" class="hidden p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
-                <label class="inline-flex items-center gap-2 text-xs font-bold text-amber-950 cursor-pointer">
-                  <input type="checkbox" id="aiIncludeKopChk" checked />
-                  <span>Sertakan Kop Surat Resmi Madrasah pada Dokumen</span>
-                </label>
+                <label class="block text-xs font-bold text-amber-950">Rincian Instruksi LKPD</label>
                 <textarea id="aiLkpdInstructions" rows="3" placeholder="Rincian permintaan LKPD: misal 5 soal pilihan ganda, 3 uraian analisis, dan kolom refleksi kelompok..." class="w-full border border-amber-300 rounded-xl p-2 text-xs bg-white"></textarea>
+              </div>
+
+              <!-- Free Request & Opsi Kop Surat + TTD/Nama/Tanggal -->
+              <div id="aiCustomOptionsBox" class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div>
+                  <label class="block text-xs font-bold text-slate-800 mb-1">Free Request (Permintaan Bebas Sesuai Keinginan)</label>
+                  <textarea id="aiFreeRequestInput" rows="2" placeholder="Contoh: buat gaya bahasa santai, tambahkan tabel rubrik, fokus kegiatan praktik kelompok..." class="w-full border border-slate-300 rounded-xl p-2 text-xs bg-white"></textarea>
+                </div>
+                <div class="flex flex-wrap items-center gap-4 pt-1 text-xs">
+                  <label class="inline-flex items-center gap-1.5 font-bold text-slate-800 cursor-pointer">
+                    <input type="checkbox" id="aiDocIncludeKopChk" />
+                    <span>Sertakan Kop Surat</span>
+                  </label>
+                  <label class="inline-flex items-center gap-1.5 font-bold text-slate-800 cursor-pointer">
+                    <input type="checkbox" id="aiDocIncludeSignChk" checked />
+                    <span>Sertakan TTD, Nama & Tanggal</span>
+                  </label>
+                </div>
               </div>
 
               <!-- Box Khusus Rincian Minggu Efektif (Dari Kalender Akademik Admin - Poin 12c) -->
@@ -1154,6 +1174,7 @@
                     <th class="py-2.5 px-3 font-semibold">Username</th>
                     <th class="py-2.5 px-3 font-semibold">No. WhatsApp</th>
                     <th class="py-2.5 px-3 font-semibold">Mata Pelajaran Diampu</th>
+                    <th class="py-2.5 px-3 font-semibold">Status Online / Last Access</th>
                     <th class="py-2.5 px-3 font-semibold">Peran (Role)</th>
                     <th class="py-2.5 px-3 font-semibold text-right">Aksi Admin</th>
                   </tr>
@@ -1887,6 +1908,8 @@ function doPost(e) {
       };
       writeJsonFile_(root, USERS_FILE, usersMap);
 
+      user.lastAccess = new Date().toISOString();
+      writeJsonFile_(root, USERS_FILE, usersMap);
       const token = createSessionToken_(uname);
       const userFolder = getOrCreateSubFolder_(root, 'User_' + uname);
       const workspace = readJsonFile_(userFolder, 'workspace.json', null);
@@ -1940,6 +1963,10 @@ function doPost(e) {
       if (authUser.role === 'admin' || authUser.role === 'kepala_madrasah') {
         extra.totalTeachers = Object.keys(usersMap).length;
       }
+      if (usersMap[authUser.username]) {
+        usersMap[authUser.username].lastAccess = new Date().toISOString();
+        writeJsonFile_(root, USERS_FILE, usersMap);
+      }
       if (authUser.role === 'admin') {
         extra.usersList = Object.values(usersMap).map(u => {
           let uSubj = u.subject || '';
@@ -1951,7 +1978,7 @@ function doPost(e) {
             } catch (e) {}
           }
           return {
-            username: u.username, fullName: u.fullName, whatsapp: u.whatsapp, role: u.role, photo: u.photo || '', subject: uSubj
+            username: u.username, fullName: u.fullName, whatsapp: u.whatsapp, role: u.role, photo: u.photo || '', subject: uSubj, lastAccess: u.lastAccess || ''
           };
         });
       }
@@ -1963,8 +1990,11 @@ function doPost(e) {
       const wsObj = body.workspace || {};
       const userFolder = getOrCreateSubFolder_(root, 'User_' + authUser.username);
       writeJsonFile_(userFolder, 'workspace.json', wsObj);
-      if (wsObj.subject !== undefined && usersMap[authUser.username]) {
-        usersMap[authUser.username].subject = String(wsObj.subject || '').trim();
+      if (usersMap[authUser.username]) {
+        usersMap[authUser.username].lastAccess = new Date().toISOString();
+        if (wsObj.subject !== undefined) {
+          usersMap[authUser.username].subject = String(wsObj.subject || '').trim();
+        }
         writeJsonFile_(root, USERS_FILE, usersMap);
       }
       return jsonOut_({ ok: true });
@@ -3803,6 +3833,10 @@ function doPost(e) {
       saveUserWorkspace();
     }
 
+    function toggleAiRppTemplateEditor(checked) {
+      el('aiRppTemplateEditorWrap')?.classList.toggle('hidden', !checked);
+    }
+
     async function importRppTemplateDocx(event) {
       const file = event.target.files?.[0];
       if (!file) return;
@@ -3893,21 +3927,28 @@ function doPost(e) {
         return;
       }
 
+      const freeReq = (el('aiFreeRequestInput')?.value || '').trim();
+      const useTemplate = currentAiMode === 'rpp_cinta' && Boolean(el('aiUseTemplateChk')?.checked);
+      const includeKop = Boolean(el('aiDocIncludeKopChk')?.checked);
+      const includeSign = Boolean(el('aiDocIncludeSignChk')?.checked);
+      const freeReqPromptPart = freeReq ? `\nPERMINTAAN BEBAS (FREE REQUEST) PENGGUNA:\n${freeReq}\n` : '';
+
       let prompt = '';
       let promptSummary = '';
       if (currentAiMode === 'rpp_cinta') {
         const duration = el('aiDurationInput')?.value || '2 x 35 menit';
         const loveFocus = el('aiLoveFocusSelect')?.value || 'Cinta Allah dan Rasul-Nya, Cinta Ilmu, Cinta Lingkungan, Cinta Diri dan Sesama Manusia, Cinta Tanah Air';
-        const tpl = (el('aiRppTemplateText')?.value || '').trim();
+        const tpl = useTemplate ? (el('aiRppTemplateText')?.value || '').trim() : '';
         const teacherName = currentSession?.fullName || 'Guru Mata Pelajaran';
         const teacherNip = userWorkspace.schoolProfile?.teacherNip || '-';
         const signCity = userWorkspace.schoolProfile?.signCity || 'Bayang';
-        const tplSection = tpl ? ('TEMPLATE ACUAN TAMBAHAN DARI PENGGUNA:\n"""\n' + tpl.slice(0, 3000) + '\n"""\n') : '';
-        promptSummary = `RPP KBC • ${topic} (${duration}) • Fokus: ${loveFocus}`;
+        const tplSection = useTemplate && tpl
+          ? ('WAJIB MENGIKUTI TEMPLATE ACUAN RPP BERIKUT:\n"""\n' + tpl.slice(0, 3000) + '\n"""\n')
+          : 'SUSUN STRUKTUR RPP / MODUL AJAR YANG SISTEMATIS SESUAI KEBUTUHAN MATERI & PERMINTAAN PENGGUNA.\n';
+        promptSummary = `RPP KBC • ${topic} (${duration})${useTemplate ? ' • Pakai Template' : ' • Tanpa Template'}${freeReq ? ' • ' + freeReq.slice(0, 40) : ''}`;
 
-        prompt = `Susunlah MODUL AJAR / RPP KURIKULUM BERBASIS CINTA (KBC) - DEEP LEARNING resmi untuk MIN 5 PESISIR SELATAN dalam format HTML bersih (Times New Roman 12pt, warna hitam):
+        prompt = `Susunlah MODUL AJAR / RPP KURIKULUM BERBASIS CINTA (KBC) untuk madrasah dalam format HTML bersih (Times New Roman 12pt, warna hitam):
 IDENTITAS:
-- Satuan Pendidikan: MIN 5 PESISIR SELATAN
 - Mata Pelajaran: ${subject}
 - Kelas / Semester: ${classGrade} / ${sharedMadrasahData.activeSemester}
 - Materi Pelajaran: ${topic}
@@ -3915,31 +3956,24 @@ IDENTITAS:
 - Tahun Pelajaran: ${sharedMadrasahData.activeYear}
 - Guru Penyusun: ${teacherName} (NIP. ${teacherNip})
 - Tempat & Tanggal: ${signCity}, ${formatDateIndo(todayIso)}
+- Fokus Nilai Cinta: ${loveFocus}
 
-STRUKTUR WAJIB:
-1. Judul: MODUL AJAR / RPP KURIKULUM BERBASIS CINTA - DEEP LEARNING
-2. Tabel Identitas lengkap
-3. IDENTIFIKASI: Kesiapan Murid, Materi Pelajaran (integrasi nilai KBC), Dimensi Profil Lulusan (DPL 1-8 dengan [V] yang relevan), Topik Panca Cinta (${loveFocus}) + Materi Integrasi KBC
-4. DESAIN PEMBELAJARAN: Capaian Pembelajaran, Lintas Disiplin Ilmu, Tujuan Pembelajaran, Topik Pembelajaran, Praktik Pedagogis, Kemitraan Pembelajaran, Lingkungan Pembelajaran, Media Pembelajaran
-5. PENGALAMAN BELAJAR (Deep Learning): Kegiatan Awal, Kegiatan Inti (Memahami, Mengaplikasi, Merefleksi), Kegiatan Penutup
-6. ASESMEN PEMBELAJARAN: Tes Awal, Tes Proses, Tes Akhir, dan Pendekatan Asesmen (Assessment as/for/of Learning)
-7. Tabel Tanda Tangan tanpa garis tepi (border:none): Kiri "Mengetahui, Kepala Madrasah: Irhamur Kudra, S.Ag / NIP. 197207182007011021", Kanan "${signCity}, ${formatDateIndo(todayIso)} / Guru Mata Pelajaran: ${teacherName}".
-${tplSection}Gunakan tag HTML bersih (<h3>, <h4>, <p>, <ul>, <li>, <table border="1" cellpadding="6" style="border-collapse:collapse;width:100%;font-family:'Times New Roman',Times,serif;font-size:12pt;">) tanpa blok markdown.`;
+${tplSection}${freeReqPromptPart}Gunakan tag HTML bersih (<h3>, <h4>, <p>, <ul>, <li>, <table border="1" cellpadding="6" style="border-collapse:collapse;width:100%;font-family:'Times New Roman',Times,serif;font-size:12pt;">) tanpa blok markdown. Jangan sertakan blok tanda tangan di akhir karena akan diatur terpisah.`;
       } else if (currentAiMode === 'lkpd') {
         const extra = el('aiLkpdInstructions')?.value || '';
-        promptSummary = `LKPD • ${topic} ${extra ? '(' + extra.slice(0, 60) + ')' : ''}`;
+        promptSummary = `LKPD • ${topic} ${extra ? '(' + extra.slice(0, 50) + ')' : ''}${freeReq ? ' • ' + freeReq.slice(0, 40) : ''}`;
         prompt = `Susunlah Lembar Kerja Peserta Didik (LKPD) siap cetak untuk madrasah:
 - Mata Pelajaran: ${subject}
 - Kelas / Fase: ${classGrade}
 - Materi Pokok: ${topic}
 - Instruksi Tambahan: ${extra || 'Sertakan kotak Identitas Siswa (Nama, Kelas, Tanggal), Petunjuk Belajar, Ringkasan Materi Singkat, Aktivitas/Soal Latihan bervariasi, dan Refleksi Nilai Cinta.'}
-Gunakan tag HTML bersih (<h3 style="text-align:center;">, <h4>, <p>, <ol>, <li>, <table border="1" cellpadding="6" style="border-collapse:collapse;width:100%;font-family:'Times New Roman',Times,serif;font-size:12pt;">) tanpa blok markdown.`;
+${freeReqPromptPart}Gunakan tag HTML bersih (<h3 style="text-align:center;">, <h4>, <p>, <ol>, <li>, <table border="1" cellpadding="6" style="border-collapse:collapse;width:100%;font-family:'Times New Roman',Times,serif;font-size:12pt;">) tanpa blok markdown.`;
       } else if (currentAiMode === 'minggu_efektif') {
         const jpPerWeek = el('aiJpPerWeekInput')?.value || 4;
         const acadEvents = (sharedMadrasahData.academicCalendarEvents || []).map(ev => `- ${ev.startDate}${ev.endDate && ev.endDate !== ev.startDate ? ' s.d. ' + ev.endDate : ''} [${ev.category.toUpperCase()}]: ${ev.title}${ev.note ? ' (' + ev.note + ')' : ''}`);
         const annEvents = (sharedMadrasahData.announcements || []).filter(a => ['libur', 'ujian', 'kegiatan'].includes(a.type)).map(a => `- ${a.date} [${a.type.toUpperCase()}]: ${a.title}`);
         const combinedCal = [...acadEvents, ...annEvents].join('\n');
-        promptSummary = `Rincian Minggu Efektif • TA ${sharedMadrasahData.activeYear} Sem ${sharedMadrasahData.activeSemester} (${jpPerWeek} JP/Minggu)`;
+        promptSummary = `Rincian Minggu Efektif • TA ${sharedMadrasahData.activeYear} Sem ${sharedMadrasahData.activeSemester} (${jpPerWeek} JP/Minggu)${freeReq ? ' • ' + freeReq.slice(0, 40) : ''}`;
 
         prompt = `Susunlah dokumen resmi "PERHITUNGAN RINCIAN MINGGU EFEKTIF & DISTRIBUSI JAM PELAJARAN" untuk:
 - Satuan Pendidikan: MIN 5 PESISIR SELATAN
@@ -3950,7 +3984,7 @@ Gunakan tag HTML bersih (<h3 style="text-align:center;">, <h4>, <p>, <ol>, <li>,
 
 Data Kalender Akademik Madrasah (Diinput Admin):
 ${combinedCal || '- Gunakan kalender akademik standar madrasah semester berjalan.'}
-
+${freeReqPromptPart}
 Buatlah dalam format HTML bersih (Times New Roman 12pt):
 1. Judul & Identitas Mata Pelajaran
 2. Tabel Rincian Jumlah Minggu per Bulan (No, Bulan, Jumlah Minggu Total, Minggu Tidak Efektif, Minggu Efektif, Keterangan Libur/Ujian/Kegiatan sesuai Kalender Akademik Admin di atas).
@@ -3960,13 +3994,13 @@ Gunakan tag HTML tabel rapi (<table border="1" cellpadding="6" style="border-col
       } else {
         const devType = el('aiOtherDeviceType')?.value || 'Perangkat Ajar';
         const extra = el('aiOtherExtraPrompt')?.value || '';
-        promptSummary = `${devType} • ${topic}`;
+        promptSummary = `${devType} • ${topic}${freeReq ? ' • ' + freeReq.slice(0, 40) : ''}`;
         prompt = `Susunlah dokumen perangkat ajar madrasah jenis "${devType}" untuk:
 - Mata Pelajaran: ${subject}
 - Kelas / Fase: ${classGrade}
 - Materi Pokok: ${topic}
 - Permintaan Khusus: ${extra}
-Gunakan tag HTML bersih (Times New Roman 12pt, <table border="1" cellpadding="6" style="border-collapse:collapse;width:100%;font-family:'Times New Roman',Times,serif;font-size:12pt;">) tanpa blok markdown.`;
+${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border="1" cellpadding="6" style="border-collapse:collapse;width:100%;font-family:'Times New Roman',Times,serif;font-size:12pt;">) tanpa blok markdown.`;
       }
 
       const btn = el('btnGenerateAiContent');
@@ -4016,11 +4050,10 @@ Gunakan tag HTML bersih (Times New Roman 12pt, <table border="1" cellpadding="6"
         }
         let htmlResult = (res.text || '').replace(/^```html\s*/i, '').replace(/```\s*$/i, '').trim();
 
-        const includeKop = (currentAiMode === 'lkpd' && el('aiIncludeKopChk')?.checked) || currentAiMode === 'minggu_efektif';
         if (includeKop) {
           htmlResult = buildHtmlKopHeaderBlock() + htmlResult;
         }
-        if (currentAiMode !== 'rpp_cinta') {
+        if (includeSign) {
           htmlResult += buildHtmlSignatureBlock();
         }
         if (outBox) outBox.innerHTML = htmlResult;
@@ -4859,12 +4892,25 @@ Gunakan tag HTML bersih (Times New Roman 12pt, <table border="1" cellpadding="6"
         const shownSubj = (u.username === currentSession.username && userWorkspace.subject)
           ? userWorkspace.subject
           : (u.subject || '-');
+        const rawLast = (u.username === currentSession.username) ? new Date().toISOString() : (u.lastAccess || '');
+        const lastMs = rawLast ? new Date(rawLast).getTime() : 0;
+        const isOnline = (u.username === currentSession.username) || (lastMs > 0 && (Date.now() - lastMs) <= 120000);
+        const lastFormatted = lastMs > 0
+          ? new Date(lastMs).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+          : 'Belum tercatat';
         return `
         <tr>
           <td class="py-2.5 px-3 font-bold">${escapeHtml(u.fullName)}</td>
           <td class="py-2.5 px-3 font-mono text-[11px]">${escapeHtml(u.username)}</td>
           <td class="py-2.5 px-3">${escapeHtml(u.whatsapp || '-')}</td>
           <td class="py-2.5 px-3 font-bold text-emerald-900">${escapeHtml(shownSubj)}</td>
+          <td class="py-2.5 px-3 whitespace-nowrap">
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isOnline ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-slate-100 text-slate-600 border border-slate-200'}">
+              <span class="w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-600 animate-pulse' : 'bg-slate-400'}"></span>
+              <span>${isOnline ? 'Online' : 'Offline'}</span>
+            </span>
+            <div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(lastFormatted)}</div>
+          </td>
           <td class="py-2.5 px-3">
             <select onchange="adminChangeUserRole('${u.username}', this.value)" class="border rounded-lg px-2 py-1 text-xs font-bold bg-white" ${u.username === currentSession.username ? 'disabled' : ''}>
               <option value="guru" ${u.role === 'guru' ? 'selected' : ''}>Guru (Biasa)</option>
