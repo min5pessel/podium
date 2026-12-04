@@ -1997,12 +1997,16 @@ function doPost(e) {
 
     // 3b. HEARTBEAT / LAST ACCESS PING (CEPAT & RINGAN)
     if (action === 'heartbeat') {
+      const nowIso = new Date().toISOString();
       const latestUsersMap = readJsonFile_(root, USERS_FILE, usersMap);
       if (latestUsersMap[authUser.username]) {
-        latestUsersMap[authUser.username].lastAccess = new Date().toISOString();
+        latestUsersMap[authUser.username].lastAccess = nowIso;
         writeJsonFile_(root, USERS_FILE, latestUsersMap);
       }
-      return jsonOut_({ ok: true, lastAccess: new Date().toISOString() });
+      if (!sharedData.presenceMap || typeof sharedData.presenceMap !== 'object') sharedData.presenceMap = {};
+      sharedData.presenceMap[authUser.username] = nowIso;
+      writeJsonFile_(root, SHARED_FILE, sharedData);
+      return jsonOut_({ ok: true, lastAccess: nowIso });
     }
 
     // 4. SIMPAN WORKSPACE GURU & SINKRON MATA PELAJARAN KE PROFIL USER
@@ -2478,9 +2482,9 @@ function doPost(e) {
     let adminCachedUsers = [];
     let adminCachedTotalTeachers = 0;
 
-    async function syncAllFromServer(showToast = false, triggerSoundOnNew = false) {
+    async function syncAllFromServer(showToast = false, triggerSoundOnNew = false, forceImmediate = false) {
       if (!currentSession || !serverUrl) return;
-      if (!showToast && (isSyncingFromServer || isSavingWorkspace || isWorkspaceDirty || isUploadingVault)) return;
+      if (!showToast && !forceImmediate && (isSyncingFromServer || isSavingWorkspace || isWorkspaceDirty || isUploadingVault)) return;
       isSyncingFromServer = true;
       if (!triggerSoundOnNew) setSyncStatus('syncing', 'Menyinkronkan data...');
       try {
@@ -4913,9 +4917,10 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
         const shownSubj = (u.username === currentSession.username && userWorkspace.subject)
           ? userWorkspace.subject
           : (u.subject || '-');
-        const rawLast = (u.username === currentSession.username) ? new Date().toISOString() : (u.lastAccess || '');
+        const presenceIso = sharedMadrasahData.presenceMap?.[u.username] || '';
+        const rawLast = (u.username === currentSession.username) ? new Date().toISOString() : (presenceIso || u.lastAccess || '');
         const lastMs = rawLast ? new Date(rawLast).getTime() : 0;
-        const isOnline = (u.username === currentSession.username) || (lastMs > 0 && (Date.now() - lastMs) <= 300000);
+        const isOnline = (u.username === currentSession.username) || (lastMs > 0 && Math.abs(Date.now() - lastMs) <= 600000);
         const lastFormatted = lastMs > 0
           ? new Date(lastMs).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
           : 'Belum tercatat';
@@ -5743,6 +5748,16 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
         }
       } catch (e) {}
       refreshIconsSafe();
+      if (currentSession && serverUrl) {
+        syncAllFromServer(false, false, true);
+      }
+    });
+
+    window.addEventListener('pageshow', () => {
+      if (currentSession && serverUrl) {
+        sendPresenceHeartbeat();
+        syncAllFromServer(false, true, true);
+      }
     });
 
     // Pengaman lanjutan anti-autofill username ke kolom URL Server
