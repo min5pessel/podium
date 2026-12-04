@@ -1983,16 +1983,18 @@ function doPost(e) {
           };
         });
       }
-      if (!sharedData.presenceMap || typeof sharedData.presenceMap !== 'object') sharedData.presenceMap = {};
-      sharedData.presenceMap[authUser.username] = new Date().toISOString();
-      writeJsonFile_(root, SHARED_FILE, sharedData);
+      const freshShared = readJsonFile_(root, SHARED_FILE, sharedData);
+      if (!freshShared.presenceMap || typeof freshShared.presenceMap !== 'object') freshShared.presenceMap = {};
+      freshShared.presenceMap[authUser.username] = new Date().toISOString();
+      writeJsonFile_(root, SHARED_FILE, freshShared);
+      sharedData.presenceMap = freshShared.presenceMap;
       if (authUser.role === 'admin' && Array.isArray(extra.usersList)) {
         extra.usersList = extra.usersList.map(item => ({
           ...item,
-          lastAccess: sharedData.presenceMap[item.username] || item.lastAccess || ''
+          lastAccess: freshShared.presenceMap[item.username] || item.lastAccess || ''
         }));
       }
-      return jsonOut_({ ok: true, shared: sharedData, workspace: workspace, extra: extra });
+      return jsonOut_({ ok: true, shared: freshShared, workspace: workspace, extra: extra });
     }
 
     // 3b. HEARTBEAT / LAST ACCESS PING (CEPAT & RINGAN)
@@ -2003,9 +2005,10 @@ function doPost(e) {
         latestUsersMap[authUser.username].lastAccess = nowIso;
         writeJsonFile_(root, USERS_FILE, latestUsersMap);
       }
-      if (!sharedData.presenceMap || typeof sharedData.presenceMap !== 'object') sharedData.presenceMap = {};
-      sharedData.presenceMap[authUser.username] = nowIso;
-      writeJsonFile_(root, SHARED_FILE, sharedData);
+      const freshSharedHb = readJsonFile_(root, SHARED_FILE, sharedData);
+      if (!freshSharedHb.presenceMap || typeof freshSharedHb.presenceMap !== 'object') freshSharedHb.presenceMap = {};
+      freshSharedHb.presenceMap[authUser.username] = nowIso;
+      writeJsonFile_(root, SHARED_FILE, freshSharedHb);
       return jsonOut_({ ok: true, lastAccess: nowIso });
     }
 
@@ -2720,6 +2723,10 @@ function doPost(e) {
         el('sidebarOverlay')?.classList.add('hidden');
       }
       refreshAllUI();
+      if (currentSession && serverUrl) {
+        sendPresenceHeartbeat();
+        if (currentMainView === 'admin_panel') syncAllFromServer(false, false, true);
+      }
     }
 
     // =========================================================================
@@ -5788,7 +5795,7 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
           sendPresenceHeartbeat();
           syncAllFromServer(false, true);
         }
-      }, 25000);
+      }, 15000);
       document.addEventListener('visibilitychange', () => {
         if (currentSession && serverUrl) {
           syncAllFromServer(false, true);
