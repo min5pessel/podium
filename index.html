@@ -1848,7 +1848,9 @@ function doGet(e) {
 }
 
 function doPost(e) {
+  const lock = LockService.getScriptLock();
   try {
+    lock.tryLock(10000);
     const body = JSON.parse((e && e.postData && e.postData.contents) ? e.postData.contents : '{}');
     const action = body.action || '';
     const root = getRootFolder_();
@@ -2280,6 +2282,8 @@ function doPost(e) {
     return jsonOut_({ ok: false, error: 'Aksi tidak dikenal.' });
   } catch (err) {
     return jsonOut_({ ok: false, error: String(err) });
+  } finally {
+    try { lock.releaseLock(); } catch (ignoreLock) {}
   }
 }`;
 
@@ -4927,7 +4931,7 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
         const presenceIso = sharedMadrasahData.presenceMap?.[u.username] || '';
         const rawLast = (u.username === currentSession.username) ? new Date().toISOString() : (presenceIso || u.lastAccess || '');
         const lastMs = rawLast ? new Date(rawLast).getTime() : 0;
-        const isOnline = (u.username === currentSession.username) || (lastMs > 0 && Math.abs(Date.now() - lastMs) <= 600000);
+        const isOnline = (u.username === currentSession.username) || (lastMs > 0 && Math.abs(Date.now() - lastMs) <= 900000);
         const lastFormatted = lastMs > 0
           ? new Date(lastMs).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
           : 'Belum tercatat';
