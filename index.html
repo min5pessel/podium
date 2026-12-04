@@ -934,7 +934,7 @@
 
           <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-2">
             <div id="vaultBreadcrumb" class="flex flex-wrap items-center gap-1.5 text-xs font-bold"></div>
-            <input type="text" id="vaultSearchInput" oninput="renderVaultView()" placeholder="Cari nama berkas / folder..." class="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl w-52" />
+            <input type="search" id="vaultSearchInput" name="podium_vault_filter_box" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" oninput="renderVaultView()" placeholder="Cari nama berkas / folder..." class="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl w-52" />
           </div>
 
           <div
@@ -2241,12 +2241,32 @@ function doPost(e) {
     // =========================================================================
     async function callServerApi(payload) {
       if (!serverUrl) throw new Error('URL Server Google Apps Script belum diisi.');
-      const res = await fetch(serverUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      });
-      const json = await res.json();
+      const controller = new AbortController();
+      const timeoutMs = payload?.action === 'upload_vault_file' ? 45000 : 25000;
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      let res;
+      try {
+        res = await fetch(serverUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+      } catch (netErr) {
+        clearTimeout(timer);
+        if (netErr && netErr.name === 'AbortError') {
+          throw new Error('Waktu koneksi ke Server Madrasah habis (timeout). Cek jaringan atau ukuran berkas.');
+        }
+        throw netErr;
+      }
+      clearTimeout(timer);
+      const rawText = await res.text();
+      let json;
+      try {
+        json = JSON.parse(rawText);
+      } catch (parseErr) {
+        throw new Error('Respons server tidak valid (bukan JSON). Pastikan deployment Code.gs terbaru sudah aktif.');
+      }
       if (!json.ok) {
         if (json.error === 'UNAUTHORIZED') {
           logoutUser(true);
@@ -2290,6 +2310,10 @@ function doPost(e) {
 
 
     function scrubAutofilledServerUrl() {
+      const vs = el('vaultSearchInput');
+      if (vs && currentSession && vs.value && vs.value.trim().toLowerCase() === String(currentSession.username || '').toLowerCase()) {
+        vs.value = '';
+      }
       const inp = el('authServerUrlInput');
       if (!inp) return;
       const val = (inp.value || '').trim();
@@ -2633,6 +2657,9 @@ function doPost(e) {
             : 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-emerald-100 hover:bg-emerald-900/70 hover:text-white';
         }
       });
+      if (currentMainView === 'berkas' && el('vaultSearchInput')) {
+        el('vaultSearchInput').value = '';
+      }
       if (window.innerWidth < 768) {
         el('sidebar')?.classList.add('-translate-x-full');
         el('sidebarOverlay')?.classList.add('hidden');
@@ -4264,6 +4291,7 @@ Gunakan tag HTML bersih (Times New Roman 12pt, <table border="1" cellpadding="6"
           createdAt: new Date().toISOString()
         });
       }
+      if (el('vaultSearchInput')) el('vaultSearchInput').value = '';
       saveUserWorkspace(true);
       closeModal('vaultFolderModal');
       renderVaultView();
@@ -4324,6 +4352,7 @@ Gunakan tag HTML bersih (Times New Roman 12pt, <table border="1" cellpadding="6"
               driveFileId: res.driveFileId,
               createdAt: new Date().toISOString()
             });
+            if (el('vaultSearchInput')) el('vaultSearchInput').value = '';
             saveUserWorkspace(true);
             renderVaultView();
           } catch (err) {
