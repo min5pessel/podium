@@ -243,8 +243,8 @@
           <span>Manajemen Kelas</span>
         </button>
         <button type="button" onclick="switchMainView('jurnal')" id="nav-jurnal" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium">
-          <i data-lucide="book-open-check" class="w-4 h-4"></i>
-          <span>Jurnal Mengajar</span>
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+          <span>Laporan Kerja & LCKB</span>
         </button>
         <button type="button" onclick="switchMainView('calendar')" id="nav-calendar" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium">
           <i data-lucide="calendar-days" class="w-4 h-4"></i>
@@ -345,8 +345,8 @@
               <button type="button" onclick="switchMainView('ai_tools')" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 shadow-sm">
                 <i data-lucide="sparkles" class="w-4 h-4"></i> Buat RPP / LKPD AI
               </button>
-              <button type="button" onclick="openJournalModal()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 shadow-sm">
-                <i data-lucide="book-plus" class="w-4 h-4"></i> Catat Jurnal
+              <button type="button" onclick="switchMainView('jurnal')" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 shadow-sm">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Laporan Kerja & LCKB
               </button>
             </div>
           </div>
@@ -362,8 +362,8 @@
               <p id="kpiTotalClasses" class="text-xl font-extrabold mt-1">0 Kelas</p>
             </div>
             <div class="bg-white p-4 rounded-2xl border border-slate-200">
-              <span class="text-xs text-slate-500 font-medium">Jurnal Mengajar</span>
-              <p id="kpiTotalJournals" class="text-xl font-extrabold mt-1 text-emerald-700">0 Pertemuan</p>
+              <span class="text-xs text-slate-500 font-medium">Laporan Kerja & LCKB</span>
+              <p id="kpiTotalJournals" class="text-xl font-extrabold mt-1 text-emerald-700">0 Baris</p>
             </div>
             <div class="bg-white p-4 rounded-2xl border border-slate-200">
               <span class="text-xs text-slate-500 font-medium">Berkas Pribadi (Maks 2MB)</span>
@@ -417,8 +417,8 @@
 
             <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
               <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="font-bold text-slate-900">Jurnal Mengajar Terbaru</h3>
-                <button type="button" onclick="switchMainView('jurnal')" class="text-xs font-bold text-emerald-700">Semua →</button>
+                <h3 class="font-bold text-slate-900">Ringkasan Laporan Kerja & LCKB</h3>
+                <button type="button" onclick="switchMainView('jurnal')" class="text-xs font-bold text-emerald-700">Buka →</button>
               </div>
               <div id="dashboardRecentJournals" class="space-y-2"></div>
             </div>
@@ -483,18 +483,26 @@
                   </button>
                 </div>
 
-                <!-- Pengaturan Persentase Bobot Manual -->
-                <div class="flex flex-wrap items-center gap-2 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl">
-                  <span class="text-xs font-bold text-emerald-950">Bobot Nilai:</span>
-                  <label class="text-xs font-medium text-slate-700 flex items-center gap-1">
-                    Tugas (%)
-                    <input type="number" id="taskWeightInput" min="0" max="100" value="60" onchange="updateClassWeights('task', this.value)" class="w-14 text-center py-0.5 px-1 text-xs font-bold border border-emerald-300 rounded-lg bg-white" />
-                  </label>
-                  <label class="text-xs font-medium text-slate-700 flex items-center gap-1">
-                    UAS (%)
-                    <input type="number" id="uasWeightInput" min="0" max="100" value="40" onchange="updateClassWeights('uas', this.value)" class="w-14 text-center py-0.5 px-1 text-xs font-bold border border-emerald-300 rounded-lg bg-white" />
-                  </label>
-                  <span id="weightTotalBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900">Total: 100%</span>
+                <!-- Pengaturan Persentase Bobot Manual & Nilai KKM -->
+                <div class="flex flex-wrap items-center gap-2">
+                  <div class="flex flex-wrap items-center gap-2 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl">
+                    <span class="text-xs font-bold text-emerald-950">Bobot Nilai:</span>
+                    <label class="text-xs font-medium text-slate-700 flex items-center gap-1">
+                      Tugas (%)
+                      <input type="number" id="taskWeightInput" min="0" max="100" value="60" onchange="updateClassWeights('task', this.value)" class="w-14 text-center py-0.5 px-1 text-xs font-bold border border-emerald-300 rounded-lg bg-white" />
+                    </label>
+                    <label class="text-xs font-medium text-slate-700 flex items-center gap-1">
+                      UAS (%)
+                      <input type="number" id="uasWeightInput" min="0" max="100" value="40" onchange="updateClassWeights('uas', this.value)" class="w-14 text-center py-0.5 px-1 text-xs font-bold border border-emerald-300 rounded-lg bg-white" />
+                    </label>
+                    <span id="weightTotalBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900">Total: 100%</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-300 px-3 py-1.5 rounded-xl">
+                    <label class="text-xs font-bold text-amber-950 flex items-center gap-1.5">
+                      KKM:
+                      <input type="number" id="gradesKkmInput" min="0" max="100" value="75" onchange="updateClassKkm(this.value)" class="w-14 text-center py-0.5 px-1 text-xs font-bold border border-amber-300 rounded-lg bg-white text-amber-950" />
+                    </label>
+                  </div>
                 </div>
               </div>
               <div class="overflow-x-auto custom-scrollbar">
@@ -563,30 +571,262 @@
         </section>
 
         <!-- ================================================================= -->
-        <!-- HALAMAN 3: JURNAL MENGAJAR HARIAN                                 -->
+        <!-- HALAMAN 3: LAPORAN KERJA & LCKB (SESUAI TEMPLATE RESMI A4 TNR 11) -->
         <!-- ================================================================= -->
         <section id="view-jurnal" class="hidden space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 class="text-xl md:text-2xl font-extrabold text-slate-900">Jurnal Mengajar Harian</h2>
-              <p class="text-sm text-slate-500">Catat materi pembelajaran, tujuan/capaian, kendala kelas, dan tindak lanjut.</p>
+              <h2 class="text-xl md:text-2xl font-extrabold text-slate-900">Laporan Kerja & LCKB</h2>
+              <p class="text-sm text-slate-500">Penyusunan Laporan Kerja Harian dan Laporan Capaian Kinerja Bulanan (KMA No. 83 Tahun 2019) ukuran A4 • Times New Roman 11pt.</p>
             </div>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" onclick="openJournalModal()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
-                <i data-lucide="book-plus" class="w-4 h-4"></i> Tambah Jurnal
+            <div class="inline-flex bg-slate-200/80 p-1 rounded-2xl">
+              <button type="button" onclick="switchLaporanSubTab('laporan_kerja')" id="tabBtnLaporanKerja" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-800 text-white shadow-sm transition">
+                1. Laporan Kerja
               </button>
-              <button type="button" onclick="exportJournalToExcel()" class="bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">Excel</button>
-              <button type="button" onclick="exportJournalToPDF()" class="bg-rose-600 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">Cetak PDF</button>
+              <button type="button" onclick="switchLaporanSubTab('lckb')" id="tabBtnLckb" class="px-4 py-2 rounded-xl text-xs font-extrabold text-slate-700 hover:text-slate-950 transition">
+                2. LCKB (KMA 83/2019)
+              </button>
             </div>
           </div>
 
-          <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center gap-2">
-            <select id="journalClassFilter" onchange="renderJournalView()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-medium"></select>
-            <input type="month" id="journalMonthFilter" onchange="renderJournalView()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5" />
-            <input type="text" id="journalSearchInput" oninput="renderJournalView()" placeholder="Cari materi / kendala..." class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 w-52" />
+          <!-- =============================================================== -->
+          <!-- SUB-TAB 1: LAPORAN KERJA                                        -->
+          <!-- =============================================================== -->
+          <div id="panelLaporanKerja" class="space-y-4">
+            <!-- Toolbar Aksi & Ekspor Laporan Kerja -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="generateLaporanKerjaSixWorkDays()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                  <i data-lucide="calendar-check" class="w-4 h-4"></i> Isi Otomatis 6 Hari Kerja (Senin–Sabtu)
+                </button>
+                <button type="button" onclick="addLaporanKerjaRow()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                  <i data-lucide="plus" class="w-4 h-4"></i> Tambah Baris Tabel
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="exportLaporanKerjaWord()" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                  <i data-lucide="file-text" class="w-4 h-4"></i> Ekspor Word (.doc)
+                </button>
+                <button type="button" onclick="exportLaporanKerjaPDF()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                  <i data-lucide="printer" class="w-4 h-4"></i> Ekspor / Cetak PDF
+                </button>
+              </div>
+            </div>
+
+            <!-- Lembar Kerja Visual Sesuai Template Laporan Kerja (A4, Times New Roman 11pt) -->
+            <div class="bg-white rounded-2xl border border-slate-300 shadow-sm p-4 sm:p-8 overflow-x-auto custom-scrollbar">
+              <div class="max-w-[21cm] mx-auto bg-white text-black" style="font-family:'Times New Roman',Times,serif;font-size:11pt;line-height:1.35;">
+                <p class="mb-3" style="padding-left:14px;">Laporan Kerja</p>
+
+                <!-- Tabel Identitas Manual (5 baris x 2 kolom persis template) -->
+                <table class="border-collapse mb-3" style="width:100%;max-width:16.8cm;font-family:'Times New Roman',Times,serif;font-size:11pt;">
+                  <tbody>
+                    <tr>
+                      <td style="border:1px solid #000;padding:4px 8px;width:44%;">Nama</td>
+                      <td style="border:1px solid #000;padding:2px 6px;width:56%;">
+                        <input type="text" id="lkNama" oninput="updateLkField('nama', this.value)" placeholder="Isi nama lengkap & gelar..." class="w-full bg-amber-50/40 focus:bg-emerald-50/50 px-1.5 py-0.5 focus:outline-none" style="font-family:'Times New Roman',Times,serif;font-size:11pt;" />
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="border:1px solid #000;padding:4px 8px;">NIP</td>
+                      <td style="border:1px solid #000;padding:2px 6px;">
+                        <input type="text" id="lkNip" oninput="updateLkField('nip', this.value)" placeholder="Isi NIP..." class="w-full bg-amber-50/40 focus:bg-emerald-50/50 px-1.5 py-0.5 focus:outline-none" style="font-family:'Times New Roman',Times,serif;font-size:11pt;" />
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="border:1px solid #000;padding:4px 8px;">Level Jabatan</td>
+                      <td style="border:1px solid #000;padding:2px 6px;">
+                        <input type="text" id="lkLevelJabatan" oninput="updateLkField('levelJabatan', this.value)" placeholder="Contoh: Guru Ahli Pertama / Guru Bahasa Inggris..." class="w-full bg-amber-50/40 focus:bg-emerald-50/50 px-1.5 py-0.5 focus:outline-none" style="font-family:'Times New Roman',Times,serif;font-size:11pt;" />
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="border:1px solid #000;padding:4px 8px;">Pangkat</td>
+                      <td style="border:1px solid #000;padding:2px 6px;">
+                        <input type="text" id="lkPangkat" oninput="updateLkField('pangkat', this.value)" placeholder="Contoh: Penata Muda..." class="w-full bg-amber-50/40 focus:bg-emerald-50/50 px-1.5 py-0.5 focus:outline-none" style="font-family:'Times New Roman',Times,serif;font-size:11pt;" />
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="border:1px solid #000;padding:4px 8px;">Golongan Ruang</td>
+                      <td style="border:1px solid #000;padding:2px 6px;">
+                        <input type="text" id="lkGolongan" oninput="updateLkField('golongan', this.value)" placeholder="Contoh: III/a..." class="w-full bg-amber-50/40 focus:bg-emerald-50/50 px-1.5 py-0.5 focus:outline-none" style="font-family:'Times New Roman',Times,serif;font-size:11pt;" />
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <!-- Tanggal dicetak: Dropdown Tanggal, Bulan, Tahun -->
+                <div class="mb-3 flex flex-wrap items-center gap-1.5">
+                  <span>Tanggal dicetak:</span>
+                  <select id="lkPrintDay" onchange="onLkPrintDateChanged()" class="border border-slate-400 rounded px-1.5 py-0.5 bg-amber-50/50"></select>
+                  <select id="lkPrintMonth" onchange="onLkPrintDateChanged()" class="border border-slate-400 rounded px-1.5 py-0.5 bg-amber-50/50"></select>
+                  <select id="lkPrintYear" onchange="onLkPrintDateChanged()" class="border border-slate-400 rounded px-1.5 py-0.5 bg-amber-50/50"></select>
+                  <span class="text-[11px] font-sans text-slate-500 ml-2">(Bulan & Tahun otomatis mengatur daftar tanggal 6 hari kerja Senin–Sabtu pada tabel)</span>
+                </div>
+
+                <!-- Tabel Utama Laporan Kerja (No., Kegiatan, Pekerjaan, Tanggal + Aksi Baris) -->
+                <table class="border-collapse w-full mb-5" style="font-family:'Times New Roman',Times,serif;font-size:11pt;">
+                  <thead>
+                    <tr>
+                      <th style="border:1px solid #000;padding:5px 4px;text-align:center;font-weight:bold;width:42px;">No.</th>
+                      <th style="border:1px solid #000;padding:5px 6px;text-align:center;font-weight:bold;width:145px;">Kegiatan</th>
+                      <th style="border:1px solid #000;padding:5px 6px;text-align:center;font-weight:bold;">Pekerjaan</th>
+                      <th style="border:1px solid #000;padding:5px 6px;text-align:center;font-weight:bold;width:110px;">Tanggal</th>
+                      <th class="font-sans" style="border:1px solid #000;padding:4px;text-align:center;font-size:10px;width:62px;background:#f8fafc;">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="lkTableBody"></tbody>
+                </table>
+
+                <!-- Blok Tanda Tangan Persis Template (Kepala Madrasah kiri, Guru kanan otomatis dari identitas) -->
+                <table class="w-full border-collapse mt-4" style="font-family:'Times New Roman',Times,serif;font-size:11pt;">
+                  <tbody>
+                    <tr>
+                      <td style="width:52%;vertical-align:top;padding-left:28px;">
+                        <div>Mengetahui</div>
+                        <div>Kepala Madrasah</div>
+                        <div style="height:56px;"></div>
+                        <div style="font-weight:bold;text-decoration:underline;">Irhamur Kudra, S.Ag</div>
+                        <div style="font-weight:bold;">NIP. 197207182007011021</div>
+                      </td>
+                      <td style="width:48%;vertical-align:top;padding-left:20px;">
+                        <div>
+                          <input type="text" id="lkSignCity" oninput="updateLkField('signCity', this.value)" value="Pasar Baru" class="w-24 border-b border-dashed border-slate-400 bg-transparent focus:outline-none" style="font-family:'Times New Roman',Times,serif;font-size:11pt;" />,
+                          <span id="lkSignDateText">30 November 2026</span>
+                        </div>
+                        <div id="lkSignRoleText">Guru Mata Pelajaran</div>
+                        <div style="height:56px;"></div>
+                        <div id="lkSignGuruName" style="font-weight:bold;text-decoration:underline;">-</div>
+                        <div id="lkSignGuruNip" style="font-weight:bold;">NIP. -</div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
 
-          <div id="journalListContainer" class="space-y-3"></div>
+          <!-- =============================================================== -->
+          <!-- SUB-TAB 2: LCKB (KMA NOMOR 83 TAHUN 2019)                       -->
+          <!-- =============================================================== -->
+          <div id="panelLckb" class="hidden space-y-4">
+            <!-- Toolbar Aksi & Ekspor LCKB -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="addLckbRow()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                  <i data-lucide="plus" class="w-4 h-4"></i> Tambah Baris Tabel
+                </button>
+                <button type="button" onclick="saveCurrentLckbAsDefaultTemplate()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                  <i data-lucide="bookmark-check" class="w-4 h-4"></i> Simpan Uraian Tugas sebagai Acuan Bulan Berikutnya
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="exportLckbWord()" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                  <i data-lucide="file-text" class="w-4 h-4"></i> Ekspor Word (.doc)
+                </button>
+                <button type="button" onclick="exportLckbPDF()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                  <i data-lucide="printer" class="w-4 h-4"></i> Ekspor / Cetak PDF
+                </button>
+              </div>
+            </div>
+
+            <!-- Lembar Kerja Visual Sesuai Template LCKB (A4, Times New Roman 11pt) -->
+            <div class="bg-white rounded-2xl border border-slate-300 shadow-sm p-4 sm:p-8 overflow-x-auto custom-scrollbar">
+              <div class="max-w-[21cm] mx-auto bg-white text-black" style="font-family:'Times New Roman',Times,serif;font-size:11pt;line-height:1.35;">
+                <!-- Kop Lampiran II KMA 83 Tahun 2019 -->
+                <div style="font-weight:bold;">
+                  <div>LAMPIRAN II</div>
+                  <div>KEPUTUSAN MENTERI AGAMA REPUBLIK INDONESIA</div>
+                  <div>NOMOR 83 TAHUN 2019</div>
+                  <div>TENTANG</div>
+                  <div>TATA &nbsp;CARA PEMBAYARAN TUNJANGAN KINERJA PEGAWAI</div>
+                  <div>PADA KEMENTERIAN AGAMA</div>
+                </div>
+
+                <div class="mt-4 mb-3 text-center" style="font-weight:bold;">
+                  <div>FORMAT I</div>
+                  <div>LAPORAN CAPAIAN KINERJA BULANAN</div>
+                  <div class="inline-flex items-center justify-center gap-1.5 mt-0.5">
+                    <span>BULAN :</span>
+                    <select id="lckbMonthSelect" onchange="changeLckbPeriod()" class="border border-slate-400 rounded px-2 py-0.5 bg-amber-50/60 font-bold uppercase"></select>
+                    <select id="lckbYearSelect" onchange="changeLckbPeriod()" class="border border-slate-400 rounded px-2 py-0.5 bg-amber-50/60 font-bold"></select>
+                  </div>
+                </div>
+
+                <!-- Identitas LCKB (Nama, Jabatan, Unit Kerja diisi manual) -->
+                <table class="border-collapse mb-3" style="width:100%;font-family:'Times New Roman',Times,serif;font-size:11pt;">
+                  <tbody>
+                    <tr>
+                      <td style="width:120px;padding:2px 0;">Nama</td>
+                      <td style="width:14px;padding:2px 0;">:</td>
+                      <td style="padding:2px 0;">
+                        <input type="text" id="lckbNama" oninput="updateLckbMeta('nama', this.value)" placeholder="Isi nama lengkap..." class="w-full max-w-md border-b border-dashed border-slate-400 bg-amber-50/40 px-1.5 py-0.5 focus:outline-none" style="font-family:'Times New Roman',Times,serif;font-size:11pt;" />
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="padding:2px 0;">Jabatan</td>
+                      <td style="padding:2px 0;">:</td>
+                      <td style="padding:2px 0;">
+                        <input type="text" id="lckbJabatan" oninput="updateLckbMeta('jabatan', this.value)" placeholder="Contoh: Guru Bahasa Inggris..." class="w-full max-w-md border-b border-dashed border-slate-400 bg-amber-50/40 px-1.5 py-0.5 focus:outline-none" style="font-family:'Times New Roman',Times,serif;font-size:11pt;" />
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="padding:2px 0;">Unit Kerja</td>
+                      <td style="padding:2px 0;">:</td>
+                      <td style="padding:2px 0;">
+                        <input type="text" id="lckbUnitKerja" oninput="updateLckbMeta('unitKerja', this.value)" placeholder="Contoh: MIN 5 Pesisir Selatan..." class="w-full max-w-md border-b border-dashed border-slate-400 bg-amber-50/40 px-1.5 py-0.5 focus:outline-none" style="font-family:'Times New Roman',Times,serif;font-size:11pt;" />
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <!-- Tabel LCKB (NO, URAIAN TUGAS / KEGIATAN, VOLUME 1-10, BUKTI DOKUMEN) -->
+                <table class="border-collapse w-full mb-5" style="font-family:'Times New Roman',Times,serif;font-size:11pt;">
+                  <thead>
+                    <tr>
+                      <th style="border:1px solid #000;padding:5px 4px;text-align:center;font-weight:bold;width:42px;">NO</th>
+                      <th style="border:1px solid #000;padding:5px 6px;text-align:center;font-weight:bold;width:39%;">URAIAN TUGAS / KEGIATAN</th>
+                      <th style="border:1px solid #000;padding:5px 6px;text-align:center;font-weight:bold;width:85px;">VOLUME</th>
+                      <th style="border:1px solid #000;padding:5px 6px;text-align:center;font-weight:bold;">BUKTI DOKUMEN</th>
+                      <th class="font-sans" style="border:1px solid #000;padding:4px;text-align:center;font-size:10px;width:62px;background:#f8fafc;">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="lckbTableBody"></tbody>
+                </table>
+
+                <!-- Blok Tanda Tangan LCKB (Kepala Madrasah persis template, kanan diisi manual) -->
+                <table class="w-full border-collapse mt-4" style="font-family:'Times New Roman',Times,serif;font-size:11pt;">
+                  <tbody>
+                    <tr>
+                      <td style="width:52%;vertical-align:top;">
+                        <div>Mengetahui</div>
+                        <div>Kepala Madrasah</div>
+                        <div style="height:56px;"></div>
+                        <div style="font-weight:bold;text-decoration:underline;">Irhamur Kudra, S.Ag</div>
+                        <div style="font-weight:bold;">NIP. 197208172007011021</div>
+                      </td>
+                      <td style="width:48%;vertical-align:top;padding-left:16px;">
+                        <div class="flex items-center gap-1">
+                          <input type="text" id="lckbSignPlace" oninput="updateLckbMeta('signPlace', this.value)" placeholder="Tempat (mis. Pasar Baru)" class="w-32 border-b border-dashed border-slate-400 bg-amber-50/40 px-1 focus:outline-none" style="font-family:'Times New Roman',Times,serif;font-size:11pt;" />,
+                          <input type="text" id="lckbSignDate" oninput="updateLckbMeta('signDate', this.value)" placeholder="Tanggal (mis. 30 November 2026)" class="w-44 border-b border-dashed border-slate-400 bg-amber-50/40 px-1 focus:outline-none" style="font-family:'Times New Roman',Times,serif;font-size:11pt;" />
+                        </div>
+                        <div class="mt-0.5">
+                          <input type="text" id="lckbSignJabatan" oninput="updateLckbMeta('signJabatan', this.value)" placeholder="Jabatan (mis. Guru Bahasa Inggris)" class="w-full max-w-xs border-b border-dashed border-slate-400 bg-amber-50/40 px-1 focus:outline-none" style="font-family:'Times New Roman',Times,serif;font-size:11pt;" />
+                        </div>
+                        <div style="height:48px;"></div>
+                        <div>
+                          <input type="text" id="lckbSignName" oninput="updateLckbMeta('signName', this.value)" placeholder="Nama Lengkap & Gelar" class="w-full max-w-xs border-b border-dashed border-slate-400 bg-amber-50/40 px-1 font-bold underline focus:outline-none" style="font-family:'Times New Roman',Times,serif;font-size:11pt;" />
+                        </div>
+                        <div class="mt-0.5 flex items-center gap-1 font-bold">
+                          <span>NIP.</span>
+                          <input type="text" id="lckbSignNip" oninput="updateLckbMeta('signNip', this.value)" placeholder="Isi NIP" class="w-full max-w-[220px] border-b border-dashed border-slate-400 bg-amber-50/40 px-1 font-bold focus:outline-none" style="font-family:'Times New Roman',Times,serif;font-size:11pt;" />
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
         </section>
 
         <!-- ================================================================= -->
@@ -1590,20 +1830,61 @@
     </div>
   </div>
 
-  <!-- MODAL EKSPOR NILAI -->
+  <!-- MODAL EKSPOR NILAI (8 OPSI KOTAK CENTANG FLEKSIBEL) -->
   <div id="exportOptionsModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b pb-3">
-        <h3 id="exportOptionsTitle" class="font-bold text-slate-900">Pilihan Ekspor Nilai</h3>
-        <button type="button" onclick="closeModal('exportOptionsModal')" class="text-slate-400">✕</button>
+        <div>
+          <h3 id="exportOptionsTitle" class="font-bold text-slate-900">Pilihan Kolom Ekspor Nilai</h3>
+          <p class="text-[11px] text-slate-500">Centang komponen nilai apa saja yang ingin ditampilkan pada berkas hasil ekspor.</p>
+        </div>
+        <button type="button" onclick="closeModal('exportOptionsModal')" class="text-slate-400 hover:text-slate-700">✕</button>
       </div>
-      <div class="space-y-2 text-xs">
-        <label class="flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer"><input type="radio" name="remedialExportMode" value="all" checked /> <span>Cetak Semua (Nilai Asli & Perbaikan)</span></label>
-        <label class="flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer"><input type="radio" name="remedialExportMode" value="none" /> <span>Hanya Nilai Akhir (Tanpa Kolom Perbaikan)</span></label>
+      <div class="flex items-center justify-between text-[11px] bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+        <span class="font-semibold text-slate-700">KKM Kelas Aktif: <b id="exportModalKkmLabel" class="text-emerald-800">75</b></span>
+        <div class="flex gap-2">
+          <button type="button" onclick="toggleAllExportCheckboxes(true)" class="text-emerald-700 font-bold hover:underline">Centang Semua</button>
+          <span class="text-slate-300">|</span>
+          <button type="button" onclick="toggleAllExportCheckboxes(false)" class="text-slate-600 font-semibold hover:underline">Kosongkan</button>
+        </div>
       </div>
-      <div class="flex justify-end gap-2">
-        <button type="button" onclick="closeModal('exportOptionsModal')" class="px-4 py-2 text-xs bg-slate-100 rounded-xl">Batal</button>
-        <button type="button" id="btnConfirmExport" class="px-4 py-2 text-xs text-white bg-emerald-700 rounded-xl font-bold">Proses Ekspor</button>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+        <label class="flex items-start gap-2.5 p-2.5 border border-slate-200 hover:border-emerald-400 rounded-xl cursor-pointer">
+          <input type="checkbox" id="expOptTaskDetails" class="exp-col-chk mt-0.5 accent-emerald-700" checked />
+          <span><b>1. Rincian Nilai Tugas</b><br><span class="text-[10px] text-slate-500">Tugas 1, 2, 3, dst.</span></span>
+        </label>
+        <label class="flex items-start gap-2.5 p-2.5 border border-slate-200 hover:border-emerald-400 rounded-xl cursor-pointer">
+          <input type="checkbox" id="expOptAvgTask" class="exp-col-chk mt-0.5 accent-emerald-700" checked />
+          <span><b>2. Rata-rata Nilai Tugas</b><br><span class="text-[10px] text-slate-500">Hanya rata-rata tugas</span></span>
+        </label>
+        <label class="flex items-start gap-2.5 p-2.5 border border-slate-200 hover:border-emerald-400 rounded-xl cursor-pointer">
+          <input type="checkbox" id="expOptUas" class="exp-col-chk mt-0.5 accent-emerald-700" checked />
+          <span><b>3. Nilai UAS</b><br><span class="text-[10px] text-slate-500">Nilai Ujian Akhir Semester</span></span>
+        </label>
+        <label class="flex items-start gap-2.5 p-2.5 border border-slate-200 hover:border-emerald-400 rounded-xl cursor-pointer">
+          <input type="checkbox" id="expOptRemedial" class="exp-col-chk mt-0.5 accent-emerald-700" checked />
+          <span><b>4. Nilai Perbaikan</b><br><span class="text-[10px] text-slate-500">Kolom perbaikan Tugas & UAS</span></span>
+        </label>
+        <label class="flex items-start gap-2.5 p-2.5 border border-slate-200 hover:border-emerald-400 rounded-xl cursor-pointer">
+          <input type="checkbox" id="expOptFinalScore" class="exp-col-chk mt-0.5 accent-emerald-700" checked />
+          <span><b>5. Nilai Akhir</b><br><span class="text-[10px] text-slate-500">Nilai akumulasi akhir</span></span>
+        </label>
+        <label class="flex items-start gap-2.5 p-2.5 border border-slate-200 hover:border-emerald-400 rounded-xl cursor-pointer">
+          <input type="checkbox" id="expOptEkskul" class="exp-col-chk mt-0.5 accent-emerald-700" />
+          <span><b>6. Nilai Ekstrakurikuler</b><br><span class="text-[10px] text-slate-500">Rekap nilai ekskul siswa</span></span>
+        </label>
+        <label class="flex items-start gap-2.5 p-2.5 border border-slate-200 hover:border-emerald-400 rounded-xl cursor-pointer">
+          <input type="checkbox" id="expOptAttendance" class="exp-col-chk mt-0.5 accent-emerald-700" />
+          <span><b>7. Keterangan Kehadiran</b><br><span class="text-[10px] text-slate-500">Rekap H / S / I / A</span></span>
+        </label>
+        <label class="flex items-start gap-2.5 p-2.5 border border-slate-200 hover:border-emerald-400 rounded-xl cursor-pointer">
+          <input type="checkbox" id="expOptStatusKkm" class="exp-col-chk mt-0.5 accent-emerald-700" checked />
+          <span><b>8. Keterangan (Tuntas/Belum)</b><br><span class="text-[10px] text-slate-500">Sesuai KKM yang diisikan</span></span>
+        </label>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeModal('exportOptionsModal')" class="px-4 py-2 text-xs bg-slate-100 hover:bg-slate-200 rounded-xl font-semibold">Batal</button>
+        <button type="button" id="btnConfirmExport" class="px-4 py-2 text-xs text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl font-bold">Proses Ekspor</button>
       </div>
     </div>
   </div>
@@ -3158,8 +3439,10 @@ function handleApiAction_(body) {
     function renderDashboard() {
       setText('kpiUserSubject', userWorkspace.subject || 'Belum Diatur');
       setText('kpiTotalClasses', `${(userWorkspace.selectedClassIds || []).length} Kelas`);
-      const p = userWorkspace.periods[getPeriodKey()] || { journals: [] };
-      setText('kpiTotalJournals', `${(p.journals || []).length} Pertemuan`);
+      const lkRowsCount = (userWorkspace.laporanKerja?.rows || []).length;
+      const curLckbKey = `${userWorkspace.lckbData?.selectedYear || '2026'}_${userWorkspace.lckbData?.selectedMonth || '12'}`;
+      const lckbRowsCount = (userWorkspace.lckbData?.monthlyRecords?.[curLckbKey]?.rows || []).length;
+      setText('kpiTotalJournals', `${lkRowsCount} LK • ${lckbRowsCount} LCKB`);
       const fileCount = (userWorkspace.vaultIndex || []).filter(x => x.kind === 'file').length;
       setText('kpiTotalVault', `${fileCount} Berkas`);
 
@@ -3189,16 +3472,16 @@ function handleApiAction_(body) {
               <p class="text-xs text-slate-700 line-clamp-2">${escapeHtml(a.body)}</p>
             </div>`).join(''));
 
-      const recentJ = [...(p.journals || [])].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
-      setHtml('dashboardRecentJournals', recentJ.length === 0
-        ? `<p class="text-xs text-slate-400 py-4 text-center">Belum ada catatan jurnal.</p>`
-        : recentJ.map(j => `
+      const lkPreview = (userWorkspace.laporanKerja?.rows || []).filter(r => (r.pekerjaan || '').trim()).slice(0, 3);
+      setHtml('dashboardRecentJournals', lkPreview.length === 0
+        ? `<p class="text-xs text-slate-400 py-4 text-center">Belum ada isian Laporan Kerja / LCKB.</p>`
+        : lkPreview.map(r => `
             <div class="p-2.5 rounded-xl border border-slate-200">
               <div class="flex justify-between text-[10px] mb-0.5">
-                <span class="font-bold text-emerald-700">${escapeHtml(j.className)}</span>
-                <span class="text-slate-400">${formatDateIndo(j.date)}</span>
+                <span class="font-bold text-emerald-700">${escapeHtml(r.kegiatan || 'Kegiatan')}</span>
+                <span class="text-slate-400">${escapeHtml(r.tanggal || '-')}</span>
               </div>
-              <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(j.topic)}</p>
+              <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(r.pekerjaan)}</p>
             </div>`).join(''));
     }
 
@@ -3384,6 +3667,7 @@ function handleApiAction_(body) {
       if (currentClassSubTab === 'grades') {
         setText('taskCountBadge', `${rec.taskNames.length} / 15`);
         setText('remedialColsLabel', showRemedialColumns ? 'Sembunyikan Perbaikan' : 'Tampilkan Perbaikan');
+        if (el('gradesKkmInput')) el('gradesKkmInput').value = rec.kkm ?? 75;
         if (el('taskWeightInput')) el('taskWeightInput').value = rec.taskWeight;
         if (el('uasWeightInput')) el('uasWeightInput').value = rec.uasWeight;
         setText('weightTotalBadge', `Total: ${Number(rec.taskWeight) + Number(rec.uasWeight)}%`);
@@ -3517,7 +3801,10 @@ function handleApiAction_(body) {
     }
     function updateClassKkm(val) {
       const b = getActiveClassBundle(); if (!b) return;
-      b.rec.kkm = Math.max(0, Math.min(100, parseFloat(val) || 75));
+      const parsed = parseFloat(val);
+      b.rec.kkm = isNaN(parsed) ? 75 : Math.max(0, Math.min(100, parsed));
+      if (el('gradesKkmInput')) el('gradesKkmInput').value = b.rec.kkm;
+      if (el('classKkmInput')) el('classKkmInput').value = b.rec.kkm;
       saveUserWorkspace(); renderActiveClassContent();
     }
     function setRaporNote(stId, note) {
@@ -4545,114 +4832,589 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
     }
 
     // =========================================================================
-    // JURNAL MENGAJAR, KALENDER, PANEL ADMIN, KOP SURAT & UTILITAS
+    // LAPORAN KERJA & LCKB (SESUAI TEMPLATE RESMI A4 • TIMES NEW ROMAN 11PT)
     // =========================================================================
+    const BULAN_INDO_LIST = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    let activeLaporanSubTab = 'laporan_kerja';
+
+    function switchLaporanSubTab(tab) {
+      activeLaporanSubTab = tab === 'lckb' ? 'lckb' : 'laporan_kerja';
+      el('panelLaporanKerja')?.classList.toggle('hidden', activeLaporanSubTab !== 'laporan_kerja');
+      el('panelLckb')?.classList.toggle('hidden', activeLaporanSubTab !== 'lckb');
+      const b1 = el('tabBtnLaporanKerja');
+      const b2 = el('tabBtnLckb');
+      if (b1) b1.className = activeLaporanSubTab === 'laporan_kerja'
+        ? 'px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-800 text-white shadow-sm transition'
+        : 'px-4 py-2 rounded-xl text-xs font-extrabold text-slate-700 hover:text-slate-950 transition';
+      if (b2) b2.className = activeLaporanSubTab === 'lckb'
+        ? 'px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-800 text-white shadow-sm transition'
+        : 'px-4 py-2 rounded-xl text-xs font-extrabold text-slate-700 hover:text-slate-950 transition';
+      renderJournalView();
+    }
+
+    function computeSixWorkDayDates(yearNum, monthIndexZeroBased) {
+      const y = Number(yearNum) || 2026;
+      const m = Number(monthIndexZeroBased);
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const result = [];
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dt = new Date(y, m, d);
+        const dow = dt.getDay(); // 0 = Minggu, 1..6 = Senin..Sabtu
+        if (dow !== 0) {
+          const dd = String(d).padStart(2, '0');
+          const mm = String(m + 1).padStart(2, '0');
+          result.push(`${dd}-${mm}-${y}`);
+        }
+      }
+      return result;
+    }
+
+    function formatPekerjaanBullets(rawText) {
+      const lines = String(rawText || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      if (lines.length <= 1) return lines[0] || '';
+      return lines.map(line => line.startsWith('-') ? line : `- ${line}`).join('\n');
+    }
+
+    function ensureLaporanKerjaData() {
+      if (!userWorkspace.laporanKerja || typeof userWorkspace.laporanKerja !== 'object') {
+        userWorkspace.laporanKerja = {};
+      }
+      const lk = userWorkspace.laporanKerja;
+      if (lk.nama === undefined) lk.nama = '';
+      if (lk.nip === undefined) lk.nip = '';
+      if (lk.levelJabatan === undefined) lk.levelJabatan = '';
+      if (lk.pangkat === undefined) lk.pangkat = '';
+      if (lk.golongan === undefined) lk.golongan = '';
+      if (lk.signCity === undefined) lk.signCity = 'Pasar Baru';
+      if (!lk.printDay) lk.printDay = 30;
+      if (!lk.printMonth) lk.printMonth = 12; // 1-12
+      if (!lk.printYear) lk.printYear = 2026;
+      if (!Array.isArray(lk.rows) || lk.rows.length === 0) {
+        const dates = computeSixWorkDayDates(lk.printYear, lk.printMonth - 1);
+        lk.rows = dates.map((tgl, idx) => ({
+          id: 'lk_' + idx + '_' + Date.now(),
+          kegiatan: 'Kegiatan Harian',
+          kegiatanManual: '',
+          pekerjaan: '',
+          tanggal: tgl
+        }));
+      }
+      return lk;
+    }
+
+    function ensureLckbData() {
+      if (!userWorkspace.lckbData || typeof userWorkspace.lckbData !== 'object') {
+        userWorkspace.lckbData = {};
+      }
+      const ld = userWorkspace.lckbData;
+      if (!ld.selectedMonth) ld.selectedMonth = 12;
+      if (!ld.selectedYear) ld.selectedYear = 2026;
+      if (!Array.isArray(ld.defaultTaskDescriptions)) ld.defaultTaskDescriptions = [];
+      if (!ld.monthlyRecords || typeof ld.monthlyRecords !== 'object') ld.monthlyRecords = {};
+
+      const key = `${ld.selectedYear}_${ld.selectedMonth}`;
+      if (!ld.monthlyRecords[key]) {
+        const baseTasks = ld.defaultTaskDescriptions.length > 0
+          ? ld.defaultTaskDescriptions
+          : Array.from({ length: 12 }, () => '');
+        ld.monthlyRecords[key] = {
+          nama: '',
+          jabatan: '',
+          unitKerja: '',
+          signPlace: '',
+          signDate: '',
+          signJabatan: '',
+          signName: '',
+          signNip: '',
+          rows: baseTasks.map((uraian, i) => ({
+            id: 'lckb_' + i + '_' + Date.now(),
+            uraian: uraian || '',
+            volume: '1',
+            bukti: ''
+          }))
+        };
+      }
+      return { ld, key, rec: ld.monthlyRecords[key] };
+    }
+
+    function populateLaporanDateDropdowns() {
+      const lk = ensureLaporanKerjaData();
+      const dSel = el('lkPrintDay');
+      const mSel = el('lkPrintMonth');
+      const ySel = el('lkPrintYear');
+      if (dSel) {
+        dSel.innerHTML = Array.from({ length: 31 }, (_, i) => i + 1)
+          .map(d => `<option value="${d}" ${Number(lk.printDay) === d ? 'selected' : ''}>${String(d).padStart(2, '0')}</option>`).join('');
+      }
+      if (mSel) {
+        mSel.innerHTML = BULAN_INDO_LIST
+          .map((nm, idx) => `<option value="${idx + 1}" ${Number(lk.printMonth) === (idx + 1) ? 'selected' : ''}>${nm}</option>`).join('');
+      }
+      if (ySel) {
+        const yrs = [2025, 2026, 2027, 2028, 2029, 2030];
+        ySel.innerHTML = yrs
+          .map(y => `<option value="${y}" ${Number(lk.printYear) === y ? 'selected' : ''}>${y}</option>`).join('');
+      }
+
+      const { ld } = ensureLckbData();
+      const lmSel = el('lckbMonthSelect');
+      const lySel = el('lckbYearSelect');
+      if (lmSel) {
+        lmSel.innerHTML = BULAN_INDO_LIST
+          .map((nm, idx) => `<option value="${idx + 1}" ${Number(ld.selectedMonth) === (idx + 1) ? 'selected' : ''}>${nm.toUpperCase()}</option>`).join('');
+      }
+      if (lySel) {
+        const yrs = [2025, 2026, 2027, 2028, 2029, 2030];
+        lySel.innerHTML = yrs
+          .map(y => `<option value="${y}" ${Number(ld.selectedYear) === y ? 'selected' : ''}>${y}</option>`).join('');
+      }
+    }
+
     function renderJournalView() {
-      const p = userWorkspace.periods[getPeriodKey()] || { journals: [] };
-      const journals = p.journals || [];
-      const fSel = el('journalClassFilter');
-      const prevVal = fSel ? fSel.value : '';
-      const selectedClasses = (userWorkspace.selectedClassIds || [])
-        .map(cid => (sharedMadrasahData.masterClasses || []).find(mc => mc.id === cid))
-        .filter(Boolean);
-
-      if (fSel) {
-        fSel.innerHTML = `<option value="">Semua Kelas</option>` +
-          selectedClasses.map(c => `<option value="${escapeHtml(c.name)}" ${c.name === prevVal ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
-      }
-      const clsFilter = fSel ? fSel.value : '';
-      const monthFilter = el('journalMonthFilter')?.value || '';
-      const q = (el('journalSearchInput')?.value || '').toLowerCase();
-
-      const list = [...journals].filter(j => {
-        if (clsFilter && j.className !== clsFilter) return false;
-        if (monthFilter && !j.date.startsWith(monthFilter)) return false;
-        if (q && !`${j.topic} ${j.objective} ${j.reflection}`.toLowerCase().includes(q)) return false;
-        return true;
-      }).sort((a, b) => b.date.localeCompare(a.date));
-
-      setHtml('journalListContainer', list.length === 0
-        ? `<div class="bg-white rounded-2xl border border-dashed p-8 text-center text-xs text-slate-400">Belum ada catatan jurnal mengajar.</div>`
-        : list.map(j => `
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
-              <div class="flex justify-between items-start gap-2 border-b pb-2">
-                <div>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800">${escapeHtml(j.className)}</span>
-                  <span class="text-xs text-slate-500 ml-2 font-semibold">${formatDateIndo(j.date)} ${j.meeting ? '• ' + escapeHtml(j.meeting) : ''}</span>
-                  <h4 class="font-bold text-sm text-slate-900 mt-1">${escapeHtml(j.topic)}</h4>
-                </div>
-                <div class="flex gap-1.5">
-                  <button type="button" onclick="openJournalModal('${j.id}')" class="text-xs bg-slate-100 px-2.5 py-1 rounded-lg font-semibold">Edit</button>
-                  <button type="button" onclick="deleteJournal('${j.id}')" class="text-xs bg-rose-50 text-rose-600 px-2.5 py-1 rounded-lg font-semibold">Hapus</button>
-                </div>
-              </div>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
-                <div class="p-2.5 rounded-xl bg-slate-50"><b>Tujuan:</b> ${escapeHtml(j.objective || '-')}</div>
-                <div class="p-2.5 rounded-xl bg-amber-50/50"><b>Kendala & Tindak Lanjut:</b> ${escapeHtml(j.reflection || '-')}</div>
-              </div>
-            </div>`).join(''));
+      populateLaporanDateDropdowns();
+      renderLaporanKerjaView();
+      renderLckbView();
     }
 
-    function openJournalModal(id = null) {
-      const selectedClasses = (userWorkspace.selectedClassIds || [])
-        .map(cid => (sharedMadrasahData.masterClasses || []).find(mc => mc.id === cid))
-        .filter(Boolean);
-      if (selectedClasses.length === 0) { alert('Pilih kelas yang Anda ampu terlebih dahulu di menu Manajemen Kelas.'); return; }
-      el('journalClassSelect').innerHTML = selectedClasses.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
-      const p = userWorkspace.periods[getPeriodKey()];
-      if (id) {
-        const j = (p.journals || []).find(x => x.id === id);
-        if (!j) return;
-        setText('journalModalTitle', 'Edit Jurnal Mengajar');
-        el('editJournalId').value = j.id;
-        el('journalDateInput').value = j.date;
-        el('journalClassSelect').value = j.className;
-        el('journalMeetingInput').value = j.meeting || '';
-        el('journalTopicInput').value = j.topic || '';
-        el('journalObjectiveInput').value = j.objective || '';
-        el('journalReflectionInput').value = j.reflection || '';
-      } else {
-        setText('journalModalTitle', 'Catat Jurnal Mengajar');
-        el('editJournalId').value = '';
-        el('journalDateInput').value = todayIso;
-        el('journalMeetingInput').value = '';
-        el('journalTopicInput').value = '';
-        el('journalObjectiveInput').value = '';
-        el('journalReflectionInput').value = '';
-      }
-      openModal('journalModal');
+    function updateLkField(field, val) {
+      const lk = ensureLaporanKerjaData();
+      lk[field] = val;
+      syncLkSignaturePreview();
+      saveUserWorkspace();
     }
 
-    function saveJournalForm(e) {
-      e.preventDefault();
-      const p = userWorkspace.periods[getPeriodKey()];
-      const id = el('editJournalId').value;
-      const item = {
-        id: id || ('jrn_' + Date.now()),
-        date: el('journalDateInput').value,
-        className: el('journalClassSelect').value,
-        meeting: el('journalMeetingInput').value.trim(),
-        topic: el('journalTopicInput').value.trim(),
-        objective: el('journalObjectiveInput').value.trim(),
-        reflection: el('journalReflectionInput').value.trim()
-      };
-      if (id) {
-        const idx = p.journals.findIndex(x => x.id === id);
-        if (idx !== -1) p.journals[idx] = item;
-      } else {
-        p.journals.push(item);
+    function syncLkSignaturePreview() {
+      const lk = ensureLaporanKerjaData();
+      const monthName = BULAN_INDO_LIST[(Number(lk.printMonth) || 1) - 1] || 'Desember';
+      setText('lkSignDateText', `${lk.printDay || 30} ${monthName} ${lk.printYear || 2026}`);
+      setText('lkSignRoleText', (lk.levelJabatan || '').trim() || 'Guru Mata Pelajaran');
+      setText('lkSignGuruName', (lk.nama || '').trim() || '-');
+      setText('lkSignGuruNip', `NIP. ${(lk.nip || '').trim() || '-'}`);
+    }
+
+    function onLkPrintDateChanged() {
+      const lk = ensureLaporanKerjaData();
+      const newDay = Number(el('lkPrintDay')?.value || 30);
+      const newMonth = Number(el('lkPrintMonth')?.value || 12);
+      const newYear = Number(el('lkPrintYear')?.value || 2026);
+      const monthOrYearChanged = (newMonth !== Number(lk.printMonth)) || (newYear !== Number(lk.printYear));
+      lk.printDay = newDay;
+      lk.printMonth = newMonth;
+      lk.printYear = newYear;
+
+      if (monthOrYearChanged) {
+        const dates = computeSixWorkDayDates(newYear, newMonth - 1);
+        const existing = lk.rows || [];
+        lk.rows = dates.map((tgl, idx) => ({
+          id: existing[idx]?.id || ('lk_' + idx + '_' + Date.now()),
+          kegiatan: existing[idx]?.kegiatan ?? 'Kegiatan Harian',
+          kegiatanManual: existing[idx]?.kegiatanManual || '',
+          pekerjaan: existing[idx]?.pekerjaan || '',
+          tanggal: tgl
+        }));
       }
       saveUserWorkspace();
-      closeModal('journalModal');
-      refreshAllUI();
+      renderLaporanKerjaView();
     }
 
-    function deleteJournal(id) {
-      if (!confirm('Hapus catatan jurnal ini?')) return;
-      const p = userWorkspace.periods[getPeriodKey()];
-      p.journals = (p.journals || []).filter(x => x.id !== id);
+    function generateLaporanKerjaSixWorkDays() {
+      const lk = ensureLaporanKerjaData();
+      const dates = computeSixWorkDayDates(lk.printYear, lk.printMonth - 1);
+      if (lk.rows.some(r => (r.pekerjaan || '').trim()) && !confirm('Perbarui daftar tanggal menjadi 6 hari kerja (Senin–Sabtu) sesuai bulan tanggal cetak?')) return;
+      const old = lk.rows || [];
+      lk.rows = dates.map((tgl, idx) => ({
+        id: old[idx]?.id || ('lk_' + idx + '_' + Date.now()),
+        kegiatan: old[idx]?.kegiatan ?? 'Kegiatan Harian',
+        kegiatanManual: old[idx]?.kegiatanManual || '',
+        pekerjaan: old[idx]?.pekerjaan || '',
+        tanggal: tgl
+      }));
       saveUserWorkspace();
-      refreshAllUI();
+      renderLaporanKerjaView();
+    }
+
+    function renderLaporanKerjaView() {
+      const lk = ensureLaporanKerjaData();
+      if (el('lkNama')) el('lkNama').value = lk.nama || '';
+      if (el('lkNip')) el('lkNip').value = lk.nip || '';
+      if (el('lkLevelJabatan')) el('lkLevelJabatan').value = lk.levelJabatan || '';
+      if (el('lkPangkat')) el('lkPangkat').value = lk.pangkat || '';
+      if (el('lkGolongan')) el('lkGolongan').value = lk.golongan || '';
+      if (el('lkSignCity')) el('lkSignCity').value = lk.signCity || 'Pasar Baru';
+      syncLkSignaturePreview();
+
+      const presets = ['Kegiatan Harian', 'Libur Nasional', 'Libur Semester Ganjil', 'Libur Semester Genap', ''];
+      setHtml('lkTableBody', (lk.rows || []).map((row, idx) => {
+        const isManual = row.kegiatan === '';
+        return `
+          <tr>
+            <td style="border:1px solid #000;padding:4px;text-align:center;vertical-align:top;">${idx + 1}.</td>
+            <td style="border:1px solid #000;padding:4px;vertical-align:top;">
+              <select onchange="updateLkRowKegiatan('${row.id}', this.value)" class="w-full border border-slate-300 rounded px-1 py-0.5 bg-amber-50/40" style="font-family:'Times New Roman',Times,serif;font-size:11pt;">
+                <option value="Kegiatan Harian" ${row.kegiatan === 'Kegiatan Harian' ? 'selected' : ''}>Kegiatan Harian</option>
+                <option value="Libur Nasional" ${row.kegiatan === 'Libur Nasional' ? 'selected' : ''}>Libur Nasional</option>
+                <option value="Libur Semester Ganjil" ${row.kegiatan === 'Libur Semester Ganjil' ? 'selected' : ''}>Libur Semester Ganjil</option>
+                <option value="Libur Semester Genap" ${row.kegiatan === 'Libur Semester Genap' ? 'selected' : ''}>Libur Semester Genap</option>
+                <option value="" ${isManual ? 'selected' : ''}>(Kosong / Isi Manual)</option>
+              </select>
+              ${isManual ? `<input type="text" value="${escapeHtml(row.kegiatanManual || '')}" onchange="updateLkRowField('${row.id}', 'kegiatanManual', this.value)" placeholder="Ketik kegiatan..." class="w-full mt-1 border border-slate-300 rounded px-1.5 py-0.5 bg-white" style="font-family:'Times New Roman',Times,serif;font-size:11pt;" />` : ''}
+            </td>
+            <td style="border:1px solid #000;padding:4px;vertical-align:top;">
+              <textarea rows="2" onchange="updateLkRowPekerjaan('${row.id}', this.value)" placeholder="Tulis pekerjaan (jika > 1 pisahkan dengan Enter, otomatis memakai tanda -)" class="w-full bg-amber-50/30 focus:bg-emerald-50/40 px-1.5 py-0.5 focus:outline-none resize-y" style="font-family:'Times New Roman',Times,serif;font-size:11pt;">${escapeHtml(row.pekerjaan || '')}</textarea>
+            </td>
+            <td style="border:1px solid #000;padding:4px;text-align:center;vertical-align:top;">
+              <input type="text" value="${escapeHtml(row.tanggal || '')}" onchange="updateLkRowField('${row.id}', 'tanggal', this.value)" class="w-full text-center bg-transparent focus:bg-emerald-50/40 focus:outline-none" style="font-family:'Times New Roman',Times,serif;font-size:11pt;" />
+            </td>
+            <td class="font-sans" style="border:1px solid #000;padding:4px;text-align:center;vertical-align:top;">
+              <button type="button" onclick="deleteLaporanKerjaRow('${row.id}')" title="Hapus baris" class="text-[11px] text-rose-600 hover:underline font-bold">Hapus</button>
+            </td>
+          </tr>`;
+      }).join(''));
+    }
+
+    function updateLkRowKegiatan(rowId, val) {
+      const lk = ensureLaporanKerjaData();
+      const r = lk.rows.find(x => x.id === rowId);
+      if (!r) return;
+      r.kegiatan = val;
+      saveUserWorkspace();
+      renderLaporanKerjaView();
+    }
+
+    function updateLkRowPekerjaan(rowId, val) {
+      const lk = ensureLaporanKerjaData();
+      const r = lk.rows.find(x => x.id === rowId);
+      if (!r) return;
+      r.pekerjaan = formatPekerjaanBullets(val);
+      saveUserWorkspace();
+      renderLaporanKerjaView();
+    }
+
+    function updateLkRowField(rowId, field, val) {
+      const lk = ensureLaporanKerjaData();
+      const r = lk.rows.find(x => x.id === rowId);
+      if (!r) return;
+      r[field] = val;
+      saveUserWorkspace();
+    }
+
+    function addLaporanKerjaRow() {
+      const lk = ensureLaporanKerjaData();
+      const lastDate = lk.rows.length > 0 ? lk.rows[lk.rows.length - 1].tanggal : '';
+      lk.rows.push({
+        id: 'lk_' + Date.now(),
+        kegiatan: 'Kegiatan Harian',
+        kegiatanManual: '',
+        pekerjaan: '',
+        tanggal: lastDate
+      });
+      saveUserWorkspace();
+      renderLaporanKerjaView();
+    }
+
+    function deleteLaporanKerjaRow(rowId) {
+      const lk = ensureLaporanKerjaData();
+      if (lk.rows.length <= 1) { alert('Minimal harus ada 1 baris pada tabel.'); return; }
+      lk.rows = lk.rows.filter(x => x.id !== rowId);
+      saveUserWorkspace();
+      renderLaporanKerjaView();
+    }
+
+    function buildLaporanKerjaPrintableHtml() {
+      const lk = ensureLaporanKerjaData();
+      const monthName = BULAN_INDO_LIST[(Number(lk.printMonth) || 1) - 1] || 'Desember';
+      const printDateStr = `${lk.printDay || 30} ${monthName} ${lk.printYear || 2026}`;
+      const rowsHtml = (lk.rows || []).map((r, i) => {
+        const kegText = r.kegiatan === '' ? (r.kegiatanManual || '') : (r.kegiatan || '');
+        const pekHtml = escapeHtml(formatPekerjaanBullets(r.pekerjaan || '')).replace(/\n/g, '<br>');
+        return `<tr>
+          <td style="border:1px solid #000;padding:4px;text-align:center;vertical-align:top;">${i + 1}.</td>
+          <td style="border:1px solid #000;padding:4px;vertical-align:top;">${escapeHtml(kegText)}</td>
+          <td style="border:1px solid #000;padding:4px;vertical-align:top;">${pekHtml}</td>
+          <td style="border:1px solid #000;padding:4px;text-align:center;vertical-align:top;">${escapeHtml(r.tanggal || '')}</td>
+        </tr>`;
+      }).join('');
+
+      return `
+        <div style="font-family:'Times New Roman',Times,serif;font-size:11pt;color:#000;line-height:1.3;">
+          <p style="margin:0 0 10px 14px;">Laporan Kerja</p>
+          <table style="border-collapse:collapse;width:15.8cm;margin-bottom:10px;font-family:'Times New Roman',Times,serif;font-size:11pt;">
+            <tr><td style="border:1px solid #000;padding:4px 8px;width:7.4cm;">Nama</td><td style="border:1px solid #000;padding:4px 8px;">${escapeHtml(lk.nama || '')}</td></tr>
+            <tr><td style="border:1px solid #000;padding:4px 8px;">NIP</td><td style="border:1px solid #000;padding:4px 8px;">${escapeHtml(lk.nip || '')}</td></tr>
+            <tr><td style="border:1px solid #000;padding:4px 8px;">Level Jabatan</td><td style="border:1px solid #000;padding:4px 8px;">${escapeHtml(lk.levelJabatan || '')}</td></tr>
+            <tr><td style="border:1px solid #000;padding:4px 8px;">Pangkat</td><td style="border:1px solid #000;padding:4px 8px;">${escapeHtml(lk.pangkat || '')}</td></tr>
+            <tr><td style="border:1px solid #000;padding:4px 8px;">Golongan Ruang</td><td style="border:1px solid #000;padding:4px 8px;">${escapeHtml(lk.golongan || '')}</td></tr>
+          </table>
+          <p style="margin:0 0 10px 0;">Tanggal dicetak: ${escapeHtml(printDateStr)}</p>
+          <table style="border-collapse:collapse;width:100%;margin-bottom:18px;font-family:'Times New Roman',Times,serif;font-size:11pt;">
+            <thead>
+              <tr>
+                <th style="border:1px solid #000;padding:4px;text-align:center;font-weight:bold;width:0.8cm;">No.</th>
+                <th style="border:1px solid #000;padding:4px;text-align:center;font-weight:bold;width:2.3cm;">Kegiatan</th>
+                <th style="border:1px solid #000;padding:4px;text-align:center;font-weight:bold;">Pekerjaan</th>
+                <th style="border:1px solid #000;padding:4px;text-align:center;font-weight:bold;width:2.1cm;">Tanggal</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+          <table style="border-collapse:collapse;width:100%;font-family:'Times New Roman',Times,serif;font-size:11pt;page-break-inside:avoid;">
+            <tr>
+              <td style="width:55%;vertical-align:top;padding-left:36px;">
+                <div>Mengetahui</div>
+                <div>Kepala Madrasah</div>
+                <div style="height:54px;"></div>
+                <div style="font-weight:bold;text-decoration:underline;">Irhamur Kudra, S.Ag</div>
+                <div style="font-weight:bold;">NIP. 197207182007011021</div>
+              </td>
+              <td style="width:45%;vertical-align:top;">
+                <div>${escapeHtml((lk.signCity || 'Pasar Baru').trim())}, ${escapeHtml(printDateStr)}</div>
+                <div>${escapeHtml((lk.levelJabatan || '').trim() || 'Guru Mata Pelajaran')}</div>
+                <div style="height:54px;"></div>
+                <div style="font-weight:bold;text-decoration:underline;">${escapeHtml((lk.nama || '').trim())}</div>
+                <div style="font-weight:bold;">NIP. ${escapeHtml((lk.nip || '').trim())}</div>
+              </td>
+            </tr>
+          </table>
+        </div>`;
+    }
+
+    function exportLaporanKerjaWord() {
+      const lk = ensureLaporanKerjaData();
+      const monthName = BULAN_INDO_LIST[(Number(lk.printMonth) || 1) - 1] || 'Desember';
+      const bodyHtml = buildLaporanKerjaPrintableHtml();
+      const fullDoc = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+        <head><meta charset='utf-8'><title>Laporan Kerja</title>
+        <!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->
+        <style>
+          @page WordSection1 { size: 21.0cm 29.7cm; margin: 2.0cm 2.0cm 2.0cm 2.0cm; }
+          div.WordSection1 { page: WordSection1; }
+          body, p, div, td, th { font-family: 'Times New Roman', Times, serif !important; font-size: 11pt !important; color: #000000 !important; }
+        </style>
+        </head><body><div class="WordSection1">${bodyHtml}</div></body></html>`;
+      const blob = new Blob(['﻿', fullDoc], { type: 'application/msword' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `LAPORAN_KERJA_${monthName.toUpperCase()}_${lk.printYear}.doc`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportLaporanKerjaPDF() {
+      const lk = ensureLaporanKerjaData();
+      const monthName = BULAN_INDO_LIST[(Number(lk.printMonth) || 1) - 1] || 'Desember';
+      const bodyHtml = buildLaporanKerjaPrintableHtml();
+      const win = window.open('', '_blank', 'width=900,height=1100');
+      if (!win) { alert('Pop-up diblokir browser. Izinkan pop-up untuk mencetak/menyimpan PDF.'); return; }
+      win.document.open();
+      win.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>LAPORAN KERJA ${escapeHtml(monthName.toUpperCase())} ${lk.printYear}</title>
+        <style>
+          @page { size: A4 portrait; margin: 2.0cm; }
+          body { margin: 0; padding: 0; font-family: 'Times New Roman', Times, serif; font-size: 11pt; color: #000; background: #fff; }
+          tr { page-break-inside: avoid; }
+        </style>
+      </head><body>${bodyHtml}<script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script></body></html>`);
+      win.document.close();
+    }
+
+    // --- LCKB (KMA 83 TAHUN 2019) ---
+    function changeLckbPeriod() {
+      const { ld } = ensureLckbData();
+      ld.selectedMonth = Number(el('lckbMonthSelect')?.value || 12);
+      ld.selectedYear = Number(el('lckbYearSelect')?.value || 2026);
+      ensureLckbData();
+      saveUserWorkspace();
+      renderLckbView();
+    }
+
+    function updateLckbMeta(field, val) {
+      const { rec } = ensureLckbData();
+      rec[field] = val;
+      saveUserWorkspace();
+    }
+
+    function renderLckbView() {
+      const { rec } = ensureLckbData();
+      if (el('lckbNama')) el('lckbNama').value = rec.nama || '';
+      if (el('lckbJabatan')) el('lckbJabatan').value = rec.jabatan || '';
+      if (el('lckbUnitKerja')) el('lckbUnitKerja').value = rec.unitKerja || '';
+      if (el('lckbSignPlace')) el('lckbSignPlace').value = rec.signPlace || '';
+      if (el('lckbSignDate')) el('lckbSignDate').value = rec.signDate || '';
+      if (el('lckbSignJabatan')) el('lckbSignJabatan').value = rec.signJabatan || '';
+      if (el('lckbSignName')) el('lckbSignName').value = rec.signName || '';
+      if (el('lckbSignNip')) el('lckbSignNip').value = rec.signNip || '';
+
+      setHtml('lckbTableBody', (rec.rows || []).map((row, idx) => {
+        const volOpts = Array.from({ length: 10 }, (_, i) => String(i + 1))
+          .map(v => `<option value="${v}" ${String(row.volume || '1') === v ? 'selected' : ''}>${v}</option>`).join('');
+        return `
+          <tr>
+            <td style="border:1px solid #000;padding:4px;text-align:center;vertical-align:top;">${idx + 1}</td>
+            <td style="border:1px solid #000;padding:4px;vertical-align:top;">
+              <textarea rows="2" onchange="updateLckbRowField('${row.id}', 'uraian', this.value)" placeholder="Isi uraian tugas / kegiatan..." class="w-full bg-amber-50/30 focus:bg-emerald-50/40 px-1.5 py-0.5 focus:outline-none resize-y" style="font-family:'Times New Roman',Times,serif;font-size:11pt;">${escapeHtml(row.uraian || '')}</textarea>
+            </td>
+            <td style="border:1px solid #000;padding:4px;text-align:center;vertical-align:top;">
+              <select onchange="updateLckbRowField('${row.id}', 'volume', this.value)" class="w-full text-center border border-slate-300 rounded px-1 py-0.5 bg-amber-50/40" style="font-family:'Times New Roman',Times,serif;font-size:11pt;">
+                ${volOpts}
+              </select>
+            </td>
+            <td style="border:1px solid #000;padding:4px;vertical-align:top;">
+              <textarea rows="2" onchange="updateLckbRowField('${row.id}', 'bukti', this.value)" placeholder="Isi bukti dokumen..." class="w-full bg-amber-50/30 focus:bg-emerald-50/40 px-1.5 py-0.5 focus:outline-none resize-y" style="font-family:'Times New Roman',Times,serif;font-size:11pt;">${escapeHtml(row.bukti || '')}</textarea>
+            </td>
+            <td class="font-sans" style="border:1px solid #000;padding:4px;text-align:center;vertical-align:top;">
+              <button type="button" onclick="deleteLckbRow('${row.id}')" title="Hapus baris" class="text-[11px] text-rose-600 hover:underline font-bold">Hapus</button>
+            </td>
+          </tr>`;
+      }).join(''));
+    }
+
+    function updateLckbRowField(rowId, field, val) {
+      const { ld, rec } = ensureLckbData();
+      const r = rec.rows.find(x => x.id === rowId);
+      if (!r) return;
+      r[field] = val;
+      if (field === 'uraian') {
+        ld.defaultTaskDescriptions = rec.rows.map(x => x.uraian || '');
+      }
+      saveUserWorkspace();
+    }
+
+    function saveCurrentLckbAsDefaultTemplate() {
+      const { ld, rec } = ensureLckbData();
+      ld.defaultTaskDescriptions = rec.rows.map(x => x.uraian || '');
+      saveUserWorkspace();
+      alert('Daftar Uraian Tugas/Kegiatan berhasil disimpan! Bulan-bulan berikutnya akan otomatis mengikuti daftar ini (tetap bisa diedit, ditambah, atau dihapus).');
+    }
+
+    function addLckbRow() {
+      const { ld, rec } = ensureLckbData();
+      rec.rows.push({
+        id: 'lckb_' + Date.now(),
+        uraian: '',
+        volume: '1',
+        bukti: ''
+      });
+      ld.defaultTaskDescriptions = rec.rows.map(x => x.uraian || '');
+      saveUserWorkspace();
+      renderLckbView();
+    }
+
+    function deleteLckbRow(rowId) {
+      const { ld, rec } = ensureLckbData();
+      if (rec.rows.length <= 1) { alert('Minimal harus ada 1 baris pada tabel.'); return; }
+      rec.rows = rec.rows.filter(x => x.id !== rowId);
+      ld.defaultTaskDescriptions = rec.rows.map(x => x.uraian || '');
+      saveUserWorkspace();
+      renderLckbView();
+    }
+
+    function buildLckbPrintableHtml() {
+      const { ld, rec } = ensureLckbData();
+      const monthName = (BULAN_INDO_LIST[(Number(ld.selectedMonth) || 1) - 1] || 'DESEMBER').toUpperCase();
+      const rowsHtml = (rec.rows || []).map((r, i) => `
+        <tr>
+          <td style="border:1px solid #000;padding:4px;text-align:center;vertical-align:top;">${i + 1}</td>
+          <td style="border:1px solid #000;padding:4px;vertical-align:top;">${escapeHtml(r.uraian || '').replace(/\n/g, '<br>')}</td>
+          <td style="border:1px solid #000;padding:4px;text-align:center;vertical-align:top;">${escapeHtml(r.volume || '')}</td>
+          <td style="border:1px solid #000;padding:4px;vertical-align:top;">${escapeHtml(r.bukti || '').replace(/\n/g, '<br>')}</td>
+        </tr>`).join('');
+
+      const signPlace = (rec.signPlace || '').trim();
+      const signDate = (rec.signDate || '').trim();
+      const placeDateLine = (signPlace && signDate) ? `${signPlace}, ${signDate}` : (signPlace || signDate);
+
+      return `
+        <div style="font-family:'Times New Roman',Times,serif;font-size:11pt;color:#000;line-height:1.3;">
+          <div style="font-weight:bold;">
+            <div>LAMPIRAN II</div>
+            <div>KEPUTUSAN MENTERI AGAMA REPUBLIK INDONESIA</div>
+            <div>NOMOR 83 TAHUN 2019</div>
+            <div>TENTANG</div>
+            <div>TATA &nbsp;CARA PEMBAYARAN TUNJANGAN KINERJA PEGAWAI</div>
+            <div>PADA KEMENTERIAN AGAMA</div>
+          </div>
+          <div style="margin:14px 0 12px 0;text-align:center;font-weight:bold;">
+            <div>FORMAT I</div>
+            <div>LAPORAN CAPAIAN KINERJA BULANAN</div>
+            <div>BULAN : ${escapeHtml(monthName)} ${ld.selectedYear}</div>
+          </div>
+          <table style="border-collapse:collapse;width:100%;margin-bottom:12px;font-family:'Times New Roman',Times,serif;font-size:11pt;">
+            <tr><td style="width:110px;padding:1px 0;">Nama</td><td style="width:14px;padding:1px 0;">:</td><td style="padding:1px 0;">${escapeHtml(rec.nama || '')}</td></tr>
+            <tr><td style="padding:1px 0;">Jabatan</td><td style="padding:1px 0;">:</td><td style="padding:1px 0;">${escapeHtml(rec.jabatan || '')}</td></tr>
+            <tr><td style="padding:1px 0;">Unit Kerja</td><td style="padding:1px 0;">:</td><td style="padding:1px 0;">${escapeHtml(rec.unitKerja || '')}</td></tr>
+          </table>
+          <table style="border-collapse:collapse;width:100%;margin-bottom:18px;font-family:'Times New Roman',Times,serif;font-size:11pt;">
+            <thead>
+              <tr>
+                <th style="border:1px solid #000;padding:4px;text-align:center;font-weight:bold;width:0.8cm;">NO</th>
+                <th style="border:1px solid #000;padding:4px;text-align:center;font-weight:bold;width:6.3cm;">URAIAN TUGAS / KEGIATAN</th>
+                <th style="border:1px solid #000;padding:4px;text-align:center;font-weight:bold;width:2.0cm;">VOLUME</th>
+                <th style="border:1px solid #000;padding:4px;text-align:center;font-weight:bold;">BUKTI DOKUMEN</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+          <table style="border-collapse:collapse;width:100%;font-family:'Times New Roman',Times,serif;font-size:11pt;page-break-inside:avoid;">
+            <tr>
+              <td style="width:55%;vertical-align:top;">
+                <div>Mengetahui</div>
+                <div>Kepala Madrasah</div>
+                <div style="height:54px;"></div>
+                <div style="font-weight:bold;text-decoration:underline;">Irhamur Kudra, S.Ag</div>
+                <div style="font-weight:bold;">NIP. 197208172007011021</div>
+              </td>
+              <td style="width:45%;vertical-align:top;">
+                <div>${escapeHtml(placeDateLine)}</div>
+                <div>${escapeHtml((rec.signJabatan || '').trim())}</div>
+                <div style="height:54px;"></div>
+                <div style="font-weight:bold;text-decoration:underline;">${escapeHtml((rec.signName || '').trim())}</div>
+                <div style="font-weight:bold;">NIP. ${escapeHtml((rec.signNip || '').trim())}</div>
+              </td>
+            </tr>
+          </table>
+        </div>`;
+    }
+
+    function exportLckbWord() {
+      const { ld } = ensureLckbData();
+      const monthName = (BULAN_INDO_LIST[(Number(ld.selectedMonth) || 1) - 1] || 'DESEMBER').toUpperCase();
+      const bodyHtml = buildLckbPrintableHtml();
+      const fullDoc = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+        <head><meta charset='utf-8'><title>LCKB ${escapeHtml(monthName)} ${ld.selectedYear}</title>
+        <!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->
+        <style>
+          @page WordSection1 { size: 21.0cm 29.7cm; margin: 2.0cm 2.0cm 2.0cm 2.0cm; }
+          div.WordSection1 { page: WordSection1; }
+          body, p, div, td, th { font-family: 'Times New Roman', Times, serif !important; font-size: 11pt !important; color: #000000 !important; }
+        </style>
+        </head><body><div class="WordSection1">${bodyHtml}</div></body></html>`;
+      const blob = new Blob(['﻿', fullDoc], { type: 'application/msword' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `LCKB_${monthName}_${ld.selectedYear}.doc`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportLckbPDF() {
+      const { ld } = ensureLckbData();
+      const monthName = (BULAN_INDO_LIST[(Number(ld.selectedMonth) || 1) - 1] || 'DESEMBER').toUpperCase();
+      const bodyHtml = buildLckbPrintableHtml();
+      const win = window.open('', '_blank', 'width=900,height=1100');
+      if (!win) { alert('Pop-up diblokir browser. Izinkan pop-up untuk mencetak/menyimpan PDF.'); return; }
+      win.document.open();
+      win.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>LCKB ${escapeHtml(monthName)} ${ld.selectedYear}</title>
+        <style>
+          @page { size: A4 portrait; margin: 2.0cm; }
+          body { margin: 0; padding: 0; font-family: 'Times New Roman', Times, serif; font-size: 11pt; color: #000; background: #fff; }
+          tr { page-break-inside: avoid; }
+        </style>
+      </head><body>${bodyHtml}<script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script></body></html>`);
+      win.document.close();
     }
 
     // KALENDER GABUNGAN (EVENT MADRASAH DARI ADMIN/HUMAS/KAMAD + JADWAL PRIBADI GURU)
@@ -4946,8 +5708,10 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
           ? userWorkspace.subject
           : (u.subject || '-');
         const presenceIso = sharedMadrasahData.presenceMap?.[u.username] || '';
-        const rawLast = (u.username === currentSession.username) ? new Date().toISOString() : (presenceIso || u.lastAccess || '');
-        const lastMs = rawLast ? new Date(rawLast).getTime() : 0;
+        const pMs = presenceIso ? new Date(presenceIso).getTime() : 0;
+        const uMs = u.lastAccess ? new Date(u.lastAccess).getTime() : 0;
+        const bestRemoteMs = Math.max(pMs, uMs);
+        const lastMs = (u.username === currentSession.username) ? Date.now() : bestRemoteMs;
         const isOnline = (u.username === currentSession.username) || (lastMs > 0 && Math.abs(Date.now() - lastMs) <= 900000);
         const lastFormatted = lastMs > 0
           ? new Date(lastMs).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -5286,48 +6050,168 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
       if (sp.teacherNip) doc.text(`NIP. ${sp.teacherNip}`, rx, y + 30);
     }
 
+    function toggleAllExportCheckboxes(checked) {
+      document.querySelectorAll('.exp-col-chk').forEach(chk => { chk.checked = checked; });
+    }
+
+    function getSelectedExportOptions() {
+      return {
+        taskDetails: Boolean(el('expOptTaskDetails')?.checked),
+        avgTask: Boolean(el('expOptAvgTask')?.checked),
+        uas: Boolean(el('expOptUas')?.checked),
+        remedial: Boolean(el('expOptRemedial')?.checked),
+        finalScore: Boolean(el('expOptFinalScore')?.checked),
+        ekskul: Boolean(el('expOptEkskul')?.checked),
+        attendance: Boolean(el('expOptAttendance')?.checked),
+        statusKkm: Boolean(el('expOptStatusKkm')?.checked)
+      };
+    }
+
+    function buildClassExportTableData(opts) {
+      const b = getActiveClassBundle();
+      if (!b) return null;
+      const { mc, rec } = b;
+      const kkmVal = Number(rec.kkm ?? 75);
+      const taskNames = rec.taskNames || [];
+
+      const headers = ['No', 'Nama Siswa', 'NISN'];
+      if (opts.taskDetails) {
+        taskNames.forEach(tn => {
+          headers.push(tn);
+          if (opts.remedial) headers.push(`Perb ${tn}`);
+        });
+      }
+      if (opts.avgTask) {
+        headers.push(`Rata Tugas (${rec.taskWeight ?? 60}%)`);
+      }
+      if (opts.uas) {
+        if (opts.remedial) {
+          headers.push(`UAS Asli (${rec.uasWeight ?? 40}%)`);
+          headers.push('Perb UAS');
+        } else {
+          headers.push(`UAS (${rec.uasWeight ?? 40}%)`);
+        }
+      } else if (opts.remedial && !opts.taskDetails) {
+        headers.push('Perb UAS');
+      }
+      if (opts.finalScore) {
+        headers.push('Nilai Akhir');
+      }
+      if (opts.ekskul) {
+        headers.push('Ekstrakurikuler');
+      }
+      if (opts.attendance) {
+        headers.push('Kehadiran (H/S/I/A)');
+      }
+      if (opts.statusKkm) {
+        headers.push(`Keterangan (KKM ${kkmVal})`);
+      }
+
+      const rows = (mc.students || []).map((st, idx) => {
+        const sd = rec.studentData[st.id] || {};
+        const sc = computeStudentGrade(sd, rec);
+        const row = [idx + 1, st.name, st.nis || '-'];
+
+        if (opts.taskDetails) {
+          taskNames.forEach((_, ti) => {
+            const baseVal = sd.tasks?.[ti];
+            const remVal = sd.remedialTasks?.[ti];
+            if (opts.remedial) {
+              row.push(baseVal !== '' && baseVal !== undefined ? baseVal : '-');
+              row.push(remVal !== '' && remVal !== undefined ? remVal : '-');
+            } else {
+              const effVal = getEffectiveTaskVal(sd, ti);
+              row.push(!isNaN(effVal) ? effVal : '-');
+            }
+          });
+        }
+        if (opts.avgTask) {
+          row.push(sc.avgTask);
+        }
+        if (opts.uas) {
+          if (opts.remedial) {
+            row.push(sd.uasAsli !== '' && sd.uasAsli !== undefined ? sd.uasAsli : '-');
+            row.push(sd.uasPerbaikan !== '' && sd.uasPerbaikan !== undefined ? sd.uasPerbaikan : '-');
+          } else {
+            row.push(sc.effUas);
+          }
+        } else if (opts.remedial && !opts.taskDetails) {
+          row.push(sd.uasPerbaikan !== '' && sd.uasPerbaikan !== undefined ? sd.uasPerbaikan : '-');
+        }
+        if (opts.finalScore) {
+          row.push(sc.finalScore);
+        }
+        if (opts.ekskul) {
+          row.push(getStudentEkskulRaporSummary(st.id) || '-');
+        }
+        if (opts.attendance) {
+          row.push(`${sd.hadir || 0}/${sd.sakit || 0}/${sd.izin || 0}/${sd.alpa || 0}`);
+        }
+        if (opts.statusKkm) {
+          const isTuntas = sc.finalNum >= kkmVal;
+          row.push(isTuntas ? 'Tuntas' : 'Belum Tuntas');
+        }
+        return row;
+      });
+
+      return { mc, rec, kkmVal, headers, rows };
+    }
+
     function openExportOptionsModal(type) {
+      const b = getActiveClassBundle();
+      if (b) {
+        setText('exportModalKkmLabel', b.rec.kkm ?? 75);
+      }
+      setText('exportOptionsTitle', type === 'excel' ? 'Pilihan Kolom Ekspor Excel' : 'Pilihan Kolom Cetak PDF');
       el('btnConfirmExport').onclick = () => {
-        const mode = document.querySelector('input[name="remedialExportMode"]:checked')?.value || 'all';
+        const opts = getSelectedExportOptions();
+        const hasAny = Object.values(opts).some(Boolean);
+        if (!hasAny) {
+          alert('Pilih minimal satu komponen nilai yang ingin diekspor.');
+          return;
+        }
         closeModal('exportOptionsModal');
-        if (type === 'excel') exportActiveClassExcel(mode);
-        else exportActiveClassPDF(mode);
+        if (type === 'excel') exportActiveClassExcel(opts);
+        else exportActiveClassPDF(opts);
       };
       openModal('exportOptionsModal');
     }
 
-    function exportActiveClassExcel(mode) {
-      const b = getActiveClassBundle(); if (!b) return;
-      const wb = XLSX.utils.book_new();
-      const rows = (b.mc.students || []).map((st, idx) => {
-        const sd = b.rec.studentData[st.id] || {};
-        const sc = computeStudentGrade(sd, b.rec);
-        return [idx + 1, st.name, st.nis || '-', sc.avgTask, sc.effUas, sc.finalScore, getStudentEkskulRaporSummary(st.id) || '-', sd.raporNote || ''];
+    function exportActiveClassExcel(opts) {
+      const built = buildClassExportTableData(typeof opts === 'object' ? opts : {
+        taskDetails: true, avgTask: true, uas: true, remedial: true, finalScore: true, ekskul: true, attendance: true, statusKkm: true
       });
-      const ws = XLSX.utils.aoa_to_sheet([['No', 'Nama Siswa', 'NISN', 'Rata Tugas', 'UAS', 'Nilai Akhir', 'Ekstrakurikuler', 'Catatan'], ...rows]);
-      XLSX.utils.book_append_sheet(wb, ws, b.mc.name.slice(0, 30));
-      XLSX.writeFile(wb, `PODIUM_${b.mc.name}.xlsx`);
+      if (!built) return;
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet([built.headers, ...built.rows]);
+      XLSX.utils.book_append_sheet(wb, ws, built.mc.name.slice(0, 30));
+      XLSX.writeFile(wb, `PODIUM_Nilai_${built.mc.name}.xlsx`);
     }
 
-    function exportActiveClassPDF(mode) {
-      const b = getActiveClassBundle(); if (!b) return;
+    function exportActiveClassPDF(opts) {
+      const built = buildClassExportTableData(typeof opts === 'object' ? opts : {
+        taskDetails: false, avgTask: true, uas: true, remedial: false, finalScore: true, ekskul: true, attendance: true, statusKkm: true
+      });
+      if (!built) return;
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-      const startY = drawPdfKopHeader(doc, `REKAP NILAI & RAPOR - ${b.mc.name.toUpperCase()}`, `Jumlah Siswa: ${(b.mc.students || []).length}`);
+      const startY = drawPdfKopHeader(
+        doc,
+        `REKAP DAFTAR NILAI SISWA - ${built.mc.name.toUpperCase()}`,
+        `Jumlah Siswa: ${(built.mc.students || []).length} | KKM: ${built.kkmVal}`
+      );
+      const colCount = built.headers.length;
+      const dynamicFontSize = colCount > 13 ? 8 : (colCount > 9 ? 9.5 : 11);
       doc.autoTable({
         startY,
-        margin: { top: 40, left: 40, bottom: 30, right: 30 },
-        head: [['No', 'Nama Siswa', 'NISN', 'Rata Tugas', 'UAS', 'Nilai Akhir', 'Ekstrakurikuler', 'H/S/I/A', 'Catatan']],
-        body: (b.mc.students || []).map((st, i) => {
-          const sd = b.rec.studentData[st.id] || {};
-          const sc = computeStudentGrade(sd, b.rec);
-          return [i + 1, st.name, st.nis || '-', sc.avgTask, sc.effUas, sc.finalScore, getStudentEkskulRaporSummary(st.id) || '-', `${sd.hadir||0}/${sd.sakit||0}/${sd.izin||0}/${sd.alpa||0}`, sd.raporNote || '-'];
-        }),
-        styles: { font: 'times', fontSize: 12, textColor: [0, 0, 0], lineColor: [0, 0, 0] },
-        headStyles: { font: 'times', fontSize: 12, textColor: [0, 0, 0], fillColor: [230, 230, 230] }
+        margin: { top: 40, left: 20, bottom: 30, right: 20 },
+        head: [built.headers],
+        body: built.rows,
+        styles: { font: 'times', fontSize: dynamicFontSize, textColor: [0, 0, 0], lineColor: [0, 0, 0], cellPadding: 2 },
+        headStyles: { font: 'times', fontSize: dynamicFontSize, textColor: [0, 0, 0], fillColor: [230, 230, 230] }
       });
       drawPdfSignature(doc);
-      doc.save(`PODIUM_${b.mc.name}.pdf`);
+      doc.save(`PODIUM_Nilai_${built.mc.name}.pdf`);
     }
 
     function exportSingleRaporPDF(stId) {
@@ -5362,7 +6246,9 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
     function exportAllClassRaporPDF() {
       const b = getActiveClassBundle();
       if (!b || !b.mc.students?.length) return;
-      exportActiveClassPDF('all');
+      exportActiveClassPDF({
+        taskDetails: false, avgTask: true, uas: true, remedial: false, finalScore: true, ekskul: true, attendance: true, statusKkm: true
+      });
     }
 
     function exportJournalToExcel() {
