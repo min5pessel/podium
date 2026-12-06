@@ -1068,6 +1068,11 @@
                 <input type="text" id="aiTopicInput" placeholder="Contoh: Operasi Hitung Pecahan / Descriptive Text" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
               </div>
 
+              <div id="aiLearningObjectivesGroup">
+                <label class="block text-xs font-bold text-slate-700 mb-1">Tujuan Pembelajaran (Opsional)</label>
+                <textarea id="aiLearningObjectivesInput" rows="3" placeholder="Tuliskan butir Tujuan Pembelajaran yang ingin dicapai (satu tujuan per baris atau bebas). Jika dikosongkan, AI akan menyusun Tujuan Pembelajaran sesuai materi & template." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white"></textarea>
+              </div>
+
               <div id="aiExtraFieldGroup" class="grid grid-cols-2 gap-2.5">
                 <div>
                   <label class="block text-xs font-bold text-slate-700 mb-1">Alokasi Waktu / JP</label>
@@ -2801,6 +2806,12 @@ function handleApiAction_(body) {
       if (sharedMadrasahData.aiSharedKey) {
         try { localStorage.setItem('podium_gemini_key_v1', sharedMadrasahData.aiSharedKey); } catch (e) {}
       }
+      if (!sharedMadrasahData.aiSharedKey && workspace?.aiSharedKey) {
+        sharedMadrasahData.aiSharedKey = workspace.aiSharedKey;
+      }
+      if (sharedMadrasahData.aiSharedKey) {
+        try { localStorage.setItem('podium_gemini_key_v1', sharedMadrasahData.aiSharedKey); } catch (e) {}
+      }
       if (workspace && typeof workspace === 'object') {
         userWorkspace = {
           ...userWorkspace,
@@ -4335,27 +4346,71 @@ function handleApiAction_(body) {
       if (currentAiMode === 'rpp_cinta') {
         const duration = el('aiDurationInput')?.value || '2 x 35 menit';
         const loveFocus = el('aiLoveFocusSelect')?.value || 'Cinta Allah dan Rasul-Nya, Cinta Ilmu, Cinta Lingkungan, Cinta Diri dan Sesama Manusia, Cinta Tanah Air';
+        const learningObjectives = (el('aiLearningObjectivesInput')?.value || '').trim();
         const tpl = useTemplate ? (el('aiRppTemplateText')?.value || '').trim() : '';
         const teacherName = currentSession?.fullName || 'Guru Mata Pelajaran';
         const teacherNip = userWorkspace.schoolProfile?.teacherNip || '-';
         const signCity = userWorkspace.schoolProfile?.signCity || 'Bayang';
-        const tplSection = useTemplate && tpl
-          ? ('WAJIB MENGIKUTI TEMPLATE ACUAN RPP BERIKUT:\n"""\n' + tpl.slice(0, 3000) + '\n"""\n')
-          : 'SUSUN STRUKTUR RPP / MODUL AJAR YANG SISTEMATIS SESUAI KEBUTUHAN MATERI & PERMINTAAN PENGGUNA.\n';
-        promptSummary = `RPP KBC • ${topic} (${duration})${useTemplate ? ' • Pakai Template' : ' • Tanpa Template'}${freeReq ? ' • ' + freeReq.slice(0, 40) : ''}`;
+        const schoolName = (userWorkspace.schoolProfile?.kopLine2 || 'MIN 5 PESISIR SELATAN').trim();
+        const semVal = String(sharedMadrasahData.activeSemester || '1');
+        const semLabel = semVal === '1' ? '1 / Ganjil' : '2 / Genap';
 
-        prompt = `Susunlah MODUL AJAR / RPP KURIKULUM BERBASIS CINTA (KBC) untuk madrasah dalam format HTML bersih (Times New Roman 12pt, warna hitam):
-IDENTITAS:
-- Mata Pelajaran: ${subject}
-- Kelas / Semester: ${classGrade} / ${sharedMadrasahData.activeSemester}
-- Materi Pelajaran: ${topic}
-- Alokasi Waktu: ${duration}
-- Tahun Pelajaran: ${sharedMadrasahData.activeYear}
-- Guru Penyusun: ${teacherName} (NIP. ${teacherNip})
-- Tempat & Tanggal: ${signCity}, ${formatDateIndo(todayIso)}
-- Fokus Nilai Cinta: ${loveFocus}
+        const tpInstruction = learningObjectives
+          ? `TUJUAN PEMBELAJARAN YANG DITETAPKAN PENGGUNA (WAJIB DICANTUMKAN & DIINTEGRASIKAN DENGAN NILAI KBC):\n${learningObjectives}\n`
+          : `SUSUN TUJUAN PEMBELAJARAN YANG TERUKUR & TERINTEGRASI NILAI KBC SESUAI MATA PELAJARAN "${subject}", KELAS "${classGrade}", DAN MATERI "${topic}".\n`;
 
-${tplSection}${freeReqPromptPart}Gunakan tag HTML bersih (<h3>, <h4>, <p>, <ul>, <li>, <table border="1" cellpadding="6" style="border-collapse:collapse;width:100%;font-family:'Times New Roman',Times,serif;font-size:12pt;">) tanpa blok markdown. Jangan sertakan blok tanda tangan di akhir karena akan diatur terpisah.`;
+        const tplInstruction = useTemplate && tpl
+          ? `ACUAN TAMBAHAN DARI PENGGUNA (JANGAN MENGUBAH KOMPONEN UTAMA & URUTAN TEMPLATE):\n"""\n${tpl.slice(0, 1800)}\n"""\n`
+          : '';
+
+        promptSummary = `RPP KBC • ${subject} • ${topic} (${duration})${learningObjectives ? ' • TP Kustom' : ''}${freeReq ? ' • ' + freeReq.slice(0, 35) : ''}`;
+
+        prompt = `Anda adalah penyusun MODUL AJAR / RPP KURIKULUM BERBASIS CINTA (KBC) - DEEP LEARNING untuk madrasah.\n` +
+          `Susunlah MODUL AJAR / RPP untuk Mata Pelajaran "${subject}", Kelas/Semester "${classGrade} / ${semLabel}", Materi Pelajaran "${topic}", Alokasi Waktu "${duration}", Satuan Pendidikan "${schoolName}", Tahun Pelajaran "${sharedMadrasahData.activeYear}".\n\n` +
+          `ATURAN MUTLAK KOMPONEN & STRUKTUR (JANGAN MENGUBAH NAMA KOMPONEN, SUBKOMPONEN, TABEL, MAUPUN URUTANNYA; YANG BERUBAH HANYALAH ISI YANG DISESUAIKAN DENGAN MATA PELAJARAN, KELAS, DAN MATERI YANG DIMINTA):\n` +
+          `1. Bagian Identitas Atas (tepat 8 baris):\n` +
+          `   MODUL AJAR\n` +
+          `   ${subject.toUpperCase()} ${classGrade.toUpperCase()} - ${topic.toUpperCase()}\n` +
+          `   KURIKULUM BERBASIS CINTA - DEEP LEARNING\n` +
+          `   Satuan Pendidikan : ${schoolName}\n` +
+          `   Mata Pelajaran : ${subject}\n` +
+          `   Kelas/Semester : ${classGrade} / ${semLabel}\n` +
+          `   Materi Pelajaran : ${topic}\n` +
+          `   Alokasi Waktu : ${duration}\n\n` +
+          `2. Tabel Utama RPP (gunakan <table border="1" cellpadding="6" style="border-collapse:collapse;width:100%;font-family:'Times New Roman',Times,serif;font-size:12pt;color:#000;">) dengan komponen & urutan yang sama persis:\n` +
+          `   - IDENTIFIKASI\n` +
+          `     * Kesiapan Murid: (sesuaikan kesiapan awal murid dengan kelas "${classGrade}" & materi "${topic}" pada mapel "${subject}")\n` +
+          `     * Materi Pelajaran: (uraikan cakupan materi "${topic}", konteks sehari-hari, serta syukur kepada Allah Swt.)\n` +
+          `     * Dimensi Profil Lulusan: tabel 8 dimensi (DPL 1 Keimanan dan Ketakwaan Terhadap Tuhan YME, DPL 2 Kewargaan, DPL 3 Penalaran Kritis, DPL 4 Kreativitas, DPL 5 Kolaborasi, DPL 6 Kemandirian, DPL 7 Kesehatan, DPL 8 Komunikasi) dengan centang (v) yang relevan\n` +
+          `     * TOPIK PANCA CINTA: tabel 5 topik (Cinta Allah dan Rasul-Nya, Cinta Ilmu, Cinta Lingkungan, Cinta Diri dan Sesama Manusia, Cinta Tanah Air) dengan centang (v) yang relevan\n` +
+          `     * Materi Integrasi KBC: (3 poin integrasi KBC sesuai materi "${topic}" & fokus "${loveFocus}")\n` +
+          `   - DESAIN PEMBELAJARAN\n` +
+          `     * Capaian Pembelajaran: (CP yang sesuai dengan "${subject}", "${classGrade}", dan "${topic}")\n` +
+          `     * Lintas Disiplin Ilmu: (keterkaitan dengan mata pelajaran lain & nilai madrasah sesuai "${topic}")\n` +
+          `     * Tujuan Pembelajaran: ${tpInstruction.replace(/\n/g, ' ')}` +
+          `     * Topik Pembelajaran: ${topic}\n` +
+          `     * Praktik Pedagogis: (model/strategi pembelajaran & latihan yang sesuai materi "${topic}")\n` +
+          `     * Kemitraan Pembelajaran: (guru, peserta didik, teman sebaya, dan/atau keluarga/lingkungan)\n` +
+          `     * Lingkungan Pembelajaran: (Ruang Fisik dan Budaya Belajar)\n` +
+          `     * Media Pembelajaran: (Perencanaan, Pelaksanaan, dan Penilaian sesuai materi "${topic}")\n` +
+          `   - PENGALAMAN BELAJAR\n` +
+          `     * Awal: (langkah awal spesifik materi "${topic}" + "Prinsip: Berkesadaran, Bermakna, Menggembirakan")\n` +
+          `     * Inti: (Sub Unit sesuai "${topic}", urutan Memahami, Mengaplikasi dengan Kegiatan 1, Kegiatan 2 (conditional), Kegiatan 3, dan Merefleksi lengkap dengan Nilai KBC & Deep Learning + "Prinsip: Berkesadaran, Bermakna, Menggembirakan")\n` +
+          `     * Penutup: ("Prinsip: Berkesadaran, Bermakna, Menggembirakan", simpulan materi "${topic}", apresiasi, pesan nilai KBC, doa & salam)\n` +
+          `   - ASESMEN PEMBELAJARAN\n` +
+          `     * Tes Awal Pembelajaran: (asesmen diagnostik & pertanyaan diagnostik sesuai materi "${topic}")\n` +
+          `     * Tes Proses Pembelajaran: (1. Observasi Sikap dan Keterlibatan, 2. Latihan Lisan, 3. Latihan Tertulis, 4. Penilaian Hasil Kegiatan sesuai materi "${topic}")\n` +
+          `     * Tes Akhir Pembelajaran: (A. Pilihan Ganda, B. Isian Singkat beserta contoh sesuai materi "${topic}")\n` +
+          `     * Pendekatan Asesmen: (Assessment as Learning, Assessment for Learning, Assessment of Learning)\n\n` +
+          `3. Bagian LAMPIRAN di bawah tabel utama (urutan tetap):\n` +
+          `   - LAMPIRAN\n` +
+          `   - MEDIA PEMBELAJARAN\n` +
+          `   - PPT dan video (untuk "${topic}")\n` +
+          `   - Kartu gambar dan kartu kata / Media Peraga (untuk "${topic}")\n` +
+          `   - LKPD (untuk "${topic}")\n` +
+          `   - QUIZ: WAYGROUND (conditional) (untuk "${topic}")\n` +
+          `   - MEDIA PENDUKUNG: STAR REWARD BOARD, BINTANG APRESIASI, PROPERTI KELOMPOK (untuk "${topic}")\n\n` +
+          `${tplInstruction}${freeReqPromptPart}Gunakan tag HTML bersih (<h3>, <h4>, <p>, <ul>, <li>, <ol>, <table border="1" cellpadding="6" style="border-collapse:collapse;width:100%;font-family:'Times New Roman',Times,serif;font-size:12pt;color:#000;">) tanpa blok markdown. Jangan sertakan blok tanda tangan di akhir karena akan diatur terpisah oleh sistem.`;
       } else if (currentAiMode === 'lkpd') {
         const extra = el('aiLkpdInstructions')?.value || '';
         promptSummary = `LKPD • ${topic} ${extra ? '(' + extra.slice(0, 50) + ')' : ''}${freeReq ? ' • ' + freeReq.slice(0, 40) : ''}`;
@@ -4495,7 +4550,6 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
         let rawAiText = '';
         const errors = [];
 
-        // 1. Jika API Key tersedia, coba panggilan langsung super cepat (seperti Gemini pada umumnya)
         if (apiKey) {
           try {
             rawAiText = await callGeminiDirect(apiKey, prompt);
@@ -4504,7 +4558,6 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
           }
         }
 
-        // 2. Jalur server AI terpisah (tetap mempertahankan pemisahan rute AI)
         if (!rawAiText && aiEndpoint && aiEndpoint !== serverUrl) {
           try {
             rawAiText = await callDedicatedAiServer(aiEndpoint, prompt, apiKey);
@@ -4513,7 +4566,6 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
           }
         }
 
-        // 3. Jika belum ada respons dan server utama dikonfigurasi, coba sekali sebagai cadangan
         if (!rawAiText && serverUrl) {
           try {
             const mainRes = await callServerApi({
@@ -4557,6 +4609,7 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
         saveUserWorkspace();
       } catch (err) {
         if (outBox) outBox.innerHTML = `<p class="text-rose-600 font-bold text-center py-12 font-sans text-xs">${escapeHtml(err.message)}</p>`;
+      }
       } finally {
         if (btn) { btn.disabled = false; btn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i><span>Susun Perangkat Ajar Sekarang</span>`; }
         refreshIconsSafe();
