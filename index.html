@@ -2795,6 +2795,12 @@ function handleApiAction_(body) {
       sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
 
       if (shared) sharedMadrasahData = { ...sharedMadrasahData, ...shared };
+      if (!sharedMadrasahData.aiSharedKey && workspace?.aiSharedKey) {
+        sharedMadrasahData.aiSharedKey = workspace.aiSharedKey;
+      }
+      if (sharedMadrasahData.aiSharedKey) {
+        try { localStorage.setItem('podium_gemini_key_v1', sharedMadrasahData.aiSharedKey); } catch (e) {}
+      }
       if (workspace && typeof workspace === 'object') {
         userWorkspace = {
           ...userWorkspace,
@@ -4402,55 +4408,130 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
 
       try {
         const aiEndpoint = (DEFAULT_AI_SERVER_URL || "").trim();
-        let res = null;
-        if (aiEndpoint && aiEndpoint !== serverUrl) {
-          const aiController = new AbortController();
-          const aiTimer = setTimeout(() => aiController.abort(), 95000);
+        const apiKey = (
+          sharedMadrasahData?.aiSharedKey ||
+          userWorkspace?.aiSharedKey ||
+          localStorage.getItem('podium_gemini_key_v1') ||
+          ""
+        ).trim();
+
+        const fastModels = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash'];
+
+        async function callGeminiDirect(keyStr, promptStr) {
+          let lastErrMsg = '';
+          for (let i = 0; i < fastModels.length; i++) {
+            const mName = fastModels[i];
+            const ctrl = new AbortController();
+            const tmr = setTimeout(() => ctrl.abort(), 28000);
+            try {
+              const cfg = {
+                contents: [{ parts: [{ text: promptStr }] }],
+                generationConfig: {
+                  temperature: 0.4,
+                  maxOutputTokens: 4096
+                }
+              };
+              if (/2\.5/.test(mName)) {
+                cfg.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+              }
+              const resp = await fetch(
+                `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mName)}:generateContent?key=${encodeURIComponent(keyStr)}`,
+                {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(cfg),
+                  signal: ctrl.signal
+                }
+              );
+              clearTimeout(tmr);
+              const data = await resp.json();
+              const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+              if (txt) return txt;
+              lastErrMsg = data?.error?.message || ('HTTP ' + resp.status);
+            } catch (e) {
+              clearTimeout(tmr);
+              lastErrMsg = (e && e.name === 'AbortError') ? 'Timeout model ' + mName : (e?.message || String(e));
+            }
+          }
+          throw new Error(lastErrMsg || 'Gagal mendapat respons Gemini.');
+        }
+
+        async function callDedicatedAiServer(endpointUrl, promptStr, keyStr) {
+          const ctrl = new AbortController();
+          const tmr = setTimeout(() => ctrl.abort(), 35000);
           try {
-            const aiHttpRes = await fetch(aiEndpoint, {
+            const r = await fetch(endpointUrl, {
               method: 'POST',
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
               body: JSON.stringify({
                 action: 'generate_ai',
                 token: currentSession?.token || '',
-                prompt
+                apiKey: keyStr || undefined,
+                prompt: promptStr
               }),
-              signal: aiController.signal
+              signal: ctrl.signal
             });
-            clearTimeout(aiTimer);
-            const rawAiText = await aiHttpRes.text();
-            let parsedAi = null;
+            clearTimeout(tmr);
+            const raw = await r.text();
+            let parsed = null;
             try {
-              parsedAi = JSON.parse(rawAiText);
-            } catch (aiJsonErr) {
-              throw new Error('Respons Server AI terpisah tidak valid (bukan JSON). Pastikan deployment Web App sudah berstatus New version.');
+              parsed = JSON.parse(raw);
+            } catch (parseErr) {
+              throw new Error('Respons server AI terpisah tidak valid. Pastikan Web App sudah di-deploy ulang sebagai New version.');
             }
-            if (parsedAi && parsedAi.ok) {
-              res = parsedAi;
-            } else {
-              throw new Error(parsedAi?.error || 'Server AI terpisah mengembalikan status gagal.');
+            if (!parsed || !parsed.ok || !parsed.text) {
+              throw new Error(parsed?.error || 'Server AI terpisah gagal memproses permintaan.');
             }
-          } catch (aiErr) {
-            clearTimeout(aiTimer);
-            if (aiErr && aiErr.name === 'AbortError') {
-              throw new Error('Waktu koneksi ke Server AI habis (timeout 95 detik). Coba singkat rincian atau klik Susun Perangkat Ajar Sekarang lagi.');
+            return parsed.text;
+          } catch (e) {
+            clearTimeout(tmr);
+            if (e && e.name === 'AbortError') {
+              throw new Error('Koneksi ke server AI terpisah melewati batas waktu (timeout). Coba klik Susun Perangkat Ajar Sekarang sekali lagi.');
             }
-            // Jika server AI terpisah belum dikonfigurasi GEMINI_API_KEY, coba fallback ke server utama
-            if (/GEMINI_API_KEY/i.test(String(aiErr?.message || ''))) {
-              res = null;
-            } else {
-              throw aiErr;
-            }
+            throw e;
           }
         }
-        if (!res) {
-          res = await callServerApi({
-            action: 'generate_ai',
-            token: currentSession.token,
-            prompt
-          });
+
+        let rawAiText = '';
+        const errors = [];
+
+        // 1. Jika API Key tersedia, coba panggilan langsung super cepat (seperti Gemini pada umumnya)
+        if (apiKey) {
+          try {
+            rawAiText = await callGeminiDirect(apiKey, prompt);
+          } catch (directErr) {
+            errors.push(directErr?.message || String(directErr));
+          }
         }
-        let htmlResult = (res.text || '').replace(/^```html\s*/i, '').replace(/```\s*$/i, '').trim();
+
+        // 2. Jalur server AI terpisah (tetap mempertahankan pemisahan rute AI)
+        if (!rawAiText && aiEndpoint && aiEndpoint !== serverUrl) {
+          try {
+            rawAiText = await callDedicatedAiServer(aiEndpoint, prompt, apiKey);
+          } catch (secErr) {
+            errors.push(secErr?.message || String(secErr));
+          }
+        }
+
+        // 3. Jika belum ada respons dan server utama dikonfigurasi, coba sekali sebagai cadangan
+        if (!rawAiText && serverUrl) {
+          try {
+            const mainRes = await callServerApi({
+              action: 'generate_ai',
+              token: currentSession?.token || '',
+              prompt
+            });
+            rawAiText = mainRes?.text || '';
+          } catch (mainErr) {
+            errors.push(mainErr?.message || String(mainErr));
+          }
+        }
+
+        if (!rawAiText) {
+          throw new Error(errors[0] || 'Proses AI gagal/timeout. Pastikan Gemini API Key sudah tersimpan dan coba lagi.');
+        }
+
+        let htmlResult = String(rawAiText).replace(/^```html\s*/i, '').replace(/```\s*$/i, '').trim();
 
         if (includeKop) {
           htmlResult = buildHtmlKopHeaderBlock() + htmlResult;
@@ -4462,21 +4543,21 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
 
         if (!Array.isArray(userWorkspace.aiHistory)) userWorkspace.aiHistory = [];
         userWorkspace.aiHistory.unshift({
-          id: 'aih_' + Date.now(),
+          id: 'ai_' + Date.now(),
           mode: currentAiMode,
           subject,
           classGrade,
-          topic: topic || (currentAiMode === 'minggu_efektif' ? `Rincian Minggu Efektif Sem ${sharedMadrasahData.activeSemester}` : 'Perangkat Ajar'),
-          promptSummary,
-          promptText: prompt,
-          htmlResult,
+          topic: topic || 'Rincian Minggu Efektif',
+          summary: promptSummary,
+          html: htmlResult,
           createdAt: new Date().toISOString()
         });
-        if (userWorkspace.aiHistory.length > 30) userWorkspace.aiHistory = userWorkspace.aiHistory.slice(0, 30);
-        saveUserWorkspace();
+        if (userWorkspace.aiHistory.length > 30) userWorkspace.aiHistory.length = 30;
         renderAiHistoryList();
+        saveUserWorkspace();
       } catch (err) {
-        if (outBox) outBox.innerHTML = `<p class="text-rose-600 font-bold p-4 font-sans text-xs">${escapeHtml(err.message)}</p>`;
+        if (outBox) outBox.innerHTML = `<p class="text-rose-600 font-bold text-center py-12 font-sans text-xs">${escapeHtml(err.message)}</p>`;
+      }
       } finally {
         if (btn) { btn.disabled = false; btn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i><span>Susun Perangkat Ajar Sekarang</span>`; }
         refreshIconsSafe();
@@ -6095,15 +6176,19 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
     }
 
     async function saveAdminGeminiKey() {
-      const key = el('adminGeminiKeyInput').value.trim();
+      const key = (el('adminGeminiKeyInput')?.value || '').trim();
       if (!key) { alert('Masukkan Gemini API Key terlebih dahulu.'); return; }
       try {
         await callServerApi({ action: 'admin_save_shared', token: currentSession.token, geminiApiKey: key });
+        sharedMadrasahData.geminiConfigured = true;
+        sharedMadrasahData.aiSharedKey = key;
+        userWorkspace.aiSharedKey = key;
+        try { localStorage.setItem('podium_gemini_key_v1', key); } catch (e) {}
+        saveUserWorkspace(true);
         el('adminGeminiKeyInput').value = '';
-        alert('Gemini API Key berhasil disimpan di server! Seluruh guru kini bisa menggunakan Asisten AI.');
+        alert('Gemini API Key berhasil disimpan! Seluruh guru kini bisa mengakses Asisten AI dengan cepat.');
       } catch (err) { alert(err.message); }
     }
-
     function openAddMasterClassModal() {
       el('mcClassNameInput').value = '';
       el('mcStudentsBulkInput').value = '';
