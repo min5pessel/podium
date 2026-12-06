@@ -599,11 +599,11 @@
                 <button type="button" onclick="generateLaporanKerjaSixWorkDays()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
                   <i data-lucide="calendar-check" class="w-4 h-4"></i> Isi Otomatis 6 Hari Kerja (Senin–Sabtu)
                 </button>
-                <button type="button" onclick="addLaporanKerjaRow()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
-                  <i data-lucide="plus" class="w-4 h-4"></i> Tambah Baris Tabel
-                </button>
               </div>
               <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="saveLaporanKerjaToPersonalVault()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                  <i data-lucide="folder-plus" class="w-4 h-4"></i> Simpan ke Berkas Pribadi
+                </button>
                 <button type="button" onclick="exportLaporanKerjaWord()" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
                   <i data-lucide="file-text" class="w-4 h-4"></i> Ekspor Word (.doc)
                 </button>
@@ -616,7 +616,7 @@
             <!-- Lembar Kerja Visual Sesuai Template Laporan Kerja (A4, Times New Roman 11pt) -->
             <div class="bg-white rounded-2xl border border-slate-300 shadow-sm p-4 sm:p-8 overflow-x-auto custom-scrollbar">
               <div class="max-w-[21cm] mx-auto bg-white text-black" style="font-family:'Times New Roman',Times,serif;font-size:11pt;line-height:1.35;">
-                <p class="mb-3" style="padding-left:14px;">Laporan Kerja</p>
+                <p class="mb-3" style="padding-left:14px;font-weight:bold;">Laporan Kerja</p>
 
                 <!-- Tabel Identitas Manual (5 baris x 2 kolom persis template) -->
                 <table class="border-collapse mb-3" style="width:100%;max-width:16.8cm;font-family:'Times New Roman',Times,serif;font-size:11pt;">
@@ -720,6 +720,9 @@
                 </button>
               </div>
               <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="saveLckbToPersonalVault()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                  <i data-lucide="folder-plus" class="w-4 h-4"></i> Simpan ke Berkas Pribadi
+                </button>
                 <button type="button" onclick="exportLckbWord()" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
                   <i data-lucide="file-text" class="w-4 h-4"></i> Ekspor Word (.doc)
                 </button>
@@ -1830,13 +1833,13 @@
     </div>
   </div>
 
-  <!-- MODAL EKSPOR NILAI (8 OPSI KOTAK CENTANG FLEKSIBEL) -->
+  <!-- MODAL EKSPOR NILAI (9 OPSI KOTAK CENTANG FLEKSIBEL) -->
   <div id="exportOptionsModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b pb-3">
         <div>
-          <h3 id="exportOptionsTitle" class="font-bold text-slate-900">Pilihan Kolom Ekspor Nilai</h3>
-          <p class="text-[11px] text-slate-500">Centang komponen nilai apa saja yang ingin ditampilkan pada berkas hasil ekspor.</p>
+          <h3 id="exportOptionsTitle" class="font-bold text-slate-900">Pilihan Kolom Ekspor Nilai (9 Opsi)</h3>
+          <p class="text-[11px] text-slate-500">Centang kolom identitas & komponen nilai yang ingin ditampilkan pada berkas hasil ekspor.</p>
         </div>
         <button type="button" onclick="closeModal('exportOptionsModal')" class="text-slate-400 hover:text-slate-700">✕</button>
       </div>
@@ -1850,36 +1853,40 @@
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
         <label class="flex items-start gap-2.5 p-2.5 border border-slate-200 hover:border-emerald-400 rounded-xl cursor-pointer">
+          <input type="checkbox" id="expOptNisn" class="exp-col-chk mt-0.5 accent-emerald-700" checked />
+          <span><b>1. Kolom NISN Siswa</b><br><span class="text-[10px] text-slate-500">Sertakan atau sembunyikan NISN</span></span>
+        </label>
+        <label class="flex items-start gap-2.5 p-2.5 border border-slate-200 hover:border-emerald-400 rounded-xl cursor-pointer">
           <input type="checkbox" id="expOptTaskDetails" class="exp-col-chk mt-0.5 accent-emerald-700" checked />
-          <span><b>1. Rincian Nilai Tugas</b><br><span class="text-[10px] text-slate-500">Tugas 1, 2, 3, dst.</span></span>
+          <span><b>2. Rincian Nilai Tugas</b><br><span class="text-[10px] text-slate-500">Tugas 1, 2, 3, dst.</span></span>
         </label>
         <label class="flex items-start gap-2.5 p-2.5 border border-slate-200 hover:border-emerald-400 rounded-xl cursor-pointer">
           <input type="checkbox" id="expOptAvgTask" class="exp-col-chk mt-0.5 accent-emerald-700" checked />
-          <span><b>2. Rata-rata Nilai Tugas</b><br><span class="text-[10px] text-slate-500">Hanya rata-rata tugas</span></span>
+          <span><b>3. Rata-rata Nilai Tugas</b><br><span class="text-[10px] text-slate-500">Hanya rata-rata tugas</span></span>
         </label>
         <label class="flex items-start gap-2.5 p-2.5 border border-slate-200 hover:border-emerald-400 rounded-xl cursor-pointer">
           <input type="checkbox" id="expOptUas" class="exp-col-chk mt-0.5 accent-emerald-700" checked />
-          <span><b>3. Nilai UAS</b><br><span class="text-[10px] text-slate-500">Nilai Ujian Akhir Semester</span></span>
+          <span><b>4. Nilai UAS</b><br><span class="text-[10px] text-slate-500">Nilai Ujian Akhir Semester</span></span>
         </label>
         <label class="flex items-start gap-2.5 p-2.5 border border-slate-200 hover:border-emerald-400 rounded-xl cursor-pointer">
           <input type="checkbox" id="expOptRemedial" class="exp-col-chk mt-0.5 accent-emerald-700" checked />
-          <span><b>4. Nilai Perbaikan</b><br><span class="text-[10px] text-slate-500">Kolom perbaikan Tugas & UAS</span></span>
+          <span><b>5. Nilai Perbaikan</b><br><span class="text-[10px] text-slate-500">Kolom perbaikan Tugas & UAS</span></span>
         </label>
         <label class="flex items-start gap-2.5 p-2.5 border border-slate-200 hover:border-emerald-400 rounded-xl cursor-pointer">
           <input type="checkbox" id="expOptFinalScore" class="exp-col-chk mt-0.5 accent-emerald-700" checked />
-          <span><b>5. Nilai Akhir</b><br><span class="text-[10px] text-slate-500">Nilai akumulasi akhir</span></span>
+          <span><b>6. Nilai Akhir</b><br><span class="text-[10px] text-slate-500">Nilai akumulasi akhir</span></span>
         </label>
         <label class="flex items-start gap-2.5 p-2.5 border border-slate-200 hover:border-emerald-400 rounded-xl cursor-pointer">
           <input type="checkbox" id="expOptEkskul" class="exp-col-chk mt-0.5 accent-emerald-700" />
-          <span><b>6. Nilai Ekstrakurikuler</b><br><span class="text-[10px] text-slate-500">Rekap nilai ekskul siswa</span></span>
+          <span><b>7. Nilai Ekstrakurikuler</b><br><span class="text-[10px] text-slate-500">Rekap nilai ekskul siswa</span></span>
         </label>
         <label class="flex items-start gap-2.5 p-2.5 border border-slate-200 hover:border-emerald-400 rounded-xl cursor-pointer">
           <input type="checkbox" id="expOptAttendance" class="exp-col-chk mt-0.5 accent-emerald-700" />
-          <span><b>7. Keterangan Kehadiran</b><br><span class="text-[10px] text-slate-500">Rekap H / S / I / A</span></span>
+          <span><b>8. Keterangan Kehadiran</b><br><span class="text-[10px] text-slate-500">Rekap H / S / I / A</span></span>
         </label>
         <label class="flex items-start gap-2.5 p-2.5 border border-slate-200 hover:border-emerald-400 rounded-xl cursor-pointer">
           <input type="checkbox" id="expOptStatusKkm" class="exp-col-chk mt-0.5 accent-emerald-700" checked />
-          <span><b>8. Keterangan (Tuntas/Belum)</b><br><span class="text-[10px] text-slate-500">Sesuai KKM yang diisikan</span></span>
+          <span><b>9. Keterangan (Tuntas/Belum)</b><br><span class="text-[10px] text-slate-500">Sesuai KKM yang diisikan</span></span>
         </label>
       </div>
       <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
@@ -2787,6 +2794,8 @@ function handleApiAction_(body) {
     let adminCachedUsers = [];
     let adminCachedTotalTeachers = 0;
 
+    let lastWorkspaceEditTimestamp = 0;
+
     async function syncAllFromServer(showToast = false, triggerSoundOnNew = false, forceImmediate = false) {
       if (!currentSession || !serverUrl) return;
       if (!showToast && !forceImmediate && (isSyncingFromServer || isSavingWorkspace || isWorkspaceDirty || isUploadingVault)) return;
@@ -2795,7 +2804,10 @@ function handleApiAction_(body) {
       try {
         const res = await callServerApi({ action: 'sync_load', token: currentSession.token });
         if (res.shared) sharedMadrasahData = { ...sharedMadrasahData, ...res.shared };
-        if (!isSavingWorkspace && !isWorkspaceDirty && res.workspace && Object.keys(res.workspace).length > 0) {
+        const recentlyEdited = (Date.now() - lastWorkspaceEditTimestamp) < 25000;
+        const activeTag = document.activeElement ? document.activeElement.tagName : '';
+        const userIsTyping = (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT');
+        if ((showToast || (!isSavingWorkspace && !isWorkspaceDirty && !recentlyEdited && !userIsTyping)) && res.workspace && Object.keys(res.workspace).length > 0) {
           userWorkspace = {
             ...userWorkspace,
             ...res.workspace,
@@ -2807,8 +2819,12 @@ function handleApiAction_(body) {
           if (res.extra.totalTeachers) adminCachedTotalTeachers = res.extra.totalTeachers;
         }
         applyRolePermissionsUI();
-        ensurePeriodData();
-        refreshAllUI(triggerSoundOnNew);
+        if (showToast || (!isWorkspaceDirty && !recentlyEdited && !userIsTyping)) {
+          ensurePeriodData();
+          refreshAllUI(triggerSoundOnNew);
+        } else {
+          renderNotificationsAndUniformBanner(triggerSoundOnNew);
+        }
         setSyncStatus('ok', 'Terhubung ke Server');
         if (showToast) alert('Seluruh data berhasil disegarkan dari server madrasah!');
       } catch (err) {
@@ -2827,6 +2843,7 @@ function handleApiAction_(body) {
     function saveUserWorkspace(immediate = false) {
       if (!currentSession || !serverUrl) return;
       isWorkspaceDirty = true;
+      lastWorkspaceEditTimestamp = Date.now();
       clearTimeout(saveDebounce);
       setSyncStatus('syncing', 'Menyimpan perubahan...');
       const runSave = async () => {
@@ -5036,6 +5053,16 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
       renderLaporanKerjaView();
     }
 
+    function autoGrowTextarea(ta) {
+      if (!ta) return;
+      ta.style.height = 'auto';
+      ta.style.height = Math.max(32, ta.scrollHeight) + 'px';
+    }
+
+    function autoGrowAllLaporanTextareas() {
+      document.querySelectorAll('#lkTableBody textarea, #lckbTableBody textarea').forEach(ta => autoGrowTextarea(ta));
+    }
+
     function renderLaporanKerjaView() {
       const lk = ensureLaporanKerjaData();
       if (el('lkNama')) el('lkNama').value = lk.nama || '';
@@ -5046,7 +5073,6 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
       if (el('lkSignCity')) el('lkSignCity').value = lk.signCity || 'Pasar Baru';
       syncLkSignaturePreview();
 
-      const presets = ['Kegiatan Harian', 'Libur Nasional', 'Libur Semester Ganjil', 'Libur Semester Genap', ''];
       setHtml('lkTableBody', (lk.rows || []).map((row, idx) => {
         const isManual = row.kegiatan === '';
         return `
@@ -5060,19 +5086,20 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
                 <option value="Libur Semester Genap" ${row.kegiatan === 'Libur Semester Genap' ? 'selected' : ''}>Libur Semester Genap</option>
                 <option value="" ${isManual ? 'selected' : ''}>(Kosong / Isi Manual)</option>
               </select>
-              ${isManual ? `<input type="text" value="${escapeHtml(row.kegiatanManual || '')}" onchange="updateLkRowField('${row.id}', 'kegiatanManual', this.value)" placeholder="Ketik kegiatan..." class="w-full mt-1 border border-slate-300 rounded px-1.5 py-0.5 bg-white" style="font-family:'Times New Roman',Times,serif;font-size:11pt;" />` : ''}
+              ${isManual ? `<input type="text" value="${escapeHtml(row.kegiatanManual || '')}" oninput="updateLkRowField('${row.id}', 'kegiatanManual', this.value)" placeholder="Ketik kegiatan..." class="w-full mt-1 border border-slate-300 rounded px-1.5 py-0.5 bg-white" style="font-family:'Times New Roman',Times,serif;font-size:11pt;" />` : ''}
             </td>
             <td style="border:1px solid #000;padding:4px;vertical-align:top;">
-              <textarea rows="2" onchange="updateLkRowPekerjaan('${row.id}', this.value)" placeholder="Tulis pekerjaan (jika > 1 pisahkan dengan Enter, otomatis memakai tanda -)" class="w-full bg-amber-50/30 focus:bg-emerald-50/40 px-1.5 py-0.5 focus:outline-none resize-y" style="font-family:'Times New Roman',Times,serif;font-size:11pt;">${escapeHtml(row.pekerjaan || '')}</textarea>
+              <textarea rows="1" oninput="handleLkPekerjaanInput('${row.id}', this)" onblur="finalizeLkPekerjaanBullets('${row.id}', this)" placeholder="Tulis pekerjaan (pisahkan Enter jika > 1, otomatis tanda -)" class="w-full bg-amber-50/30 focus:bg-emerald-50/40 px-1.5 py-0.5 focus:outline-none overflow-hidden resize-none block" style="font-family:'Times New Roman',Times,serif;font-size:11pt;min-height:32px;">${escapeHtml(row.pekerjaan || '')}</textarea>
             </td>
             <td style="border:1px solid #000;padding:4px;text-align:center;vertical-align:top;">
-              <input type="text" value="${escapeHtml(row.tanggal || '')}" onchange="updateLkRowField('${row.id}', 'tanggal', this.value)" class="w-full text-center bg-transparent focus:bg-emerald-50/40 focus:outline-none" style="font-family:'Times New Roman',Times,serif;font-size:11pt;" />
+              <input type="text" value="${escapeHtml(row.tanggal || '')}" oninput="updateLkRowField('${row.id}', 'tanggal', this.value)" class="w-full text-center bg-transparent focus:bg-emerald-50/40 focus:outline-none" style="font-family:'Times New Roman',Times,serif;font-size:11pt;" />
             </td>
             <td class="font-sans" style="border:1px solid #000;padding:4px;text-align:center;vertical-align:top;">
               <button type="button" onclick="deleteLaporanKerjaRow('${row.id}')" title="Hapus baris" class="text-[11px] text-rose-600 hover:underline font-bold">Hapus</button>
             </td>
           </tr>`;
       }).join(''));
+      requestAnimationFrame(autoGrowAllLaporanTextareas);
     }
 
     function updateLkRowKegiatan(rowId, val) {
@@ -5084,13 +5111,24 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
       renderLaporanKerjaView();
     }
 
-    function updateLkRowPekerjaan(rowId, val) {
+    function handleLkPekerjaanInput(rowId, taEl) {
+      autoGrowTextarea(taEl);
       const lk = ensureLaporanKerjaData();
       const r = lk.rows.find(x => x.id === rowId);
       if (!r) return;
-      r.pekerjaan = formatPekerjaanBullets(val);
+      r.pekerjaan = taEl.value;
       saveUserWorkspace();
-      renderLaporanKerjaView();
+    }
+
+    function finalizeLkPekerjaanBullets(rowId, taEl) {
+      const lk = ensureLaporanKerjaData();
+      const r = lk.rows.find(x => x.id === rowId);
+      if (!r) return;
+      const formatted = formatPekerjaanBullets(taEl.value);
+      r.pekerjaan = formatted;
+      taEl.value = formatted;
+      autoGrowTextarea(taEl);
+      saveUserWorkspace();
     }
 
     function updateLkRowField(rowId, field, val) {
@@ -5099,20 +5137,6 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
       if (!r) return;
       r[field] = val;
       saveUserWorkspace();
-    }
-
-    function addLaporanKerjaRow() {
-      const lk = ensureLaporanKerjaData();
-      const lastDate = lk.rows.length > 0 ? lk.rows[lk.rows.length - 1].tanggal : '';
-      lk.rows.push({
-        id: 'lk_' + Date.now(),
-        kegiatan: 'Kegiatan Harian',
-        kegiatanManual: '',
-        pekerjaan: '',
-        tanggal: lastDate
-      });
-      saveUserWorkspace();
-      renderLaporanKerjaView();
     }
 
     function deleteLaporanKerjaRow(rowId) {
@@ -5140,7 +5164,7 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
 
       return `
         <div style="font-family:'Times New Roman',Times,serif;font-size:11pt;color:#000;line-height:1.3;">
-          <p style="margin:0 0 10px 14px;">Laporan Kerja</p>
+          <p style="margin:0 0 10px 14px;font-weight:bold;">Laporan Kerja</p>
           <table style="border-collapse:collapse;width:15.8cm;margin-bottom:10px;font-family:'Times New Roman',Times,serif;font-size:11pt;">
             <tr><td style="border:1px solid #000;padding:4px 8px;width:7.4cm;">Nama</td><td style="border:1px solid #000;padding:4px 8px;">${escapeHtml(lk.nama || '')}</td></tr>
             <tr><td style="border:1px solid #000;padding:4px 8px;">NIP</td><td style="border:1px solid #000;padding:4px 8px;">${escapeHtml(lk.nip || '')}</td></tr>
@@ -5254,7 +5278,7 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
           <tr>
             <td style="border:1px solid #000;padding:4px;text-align:center;vertical-align:top;">${idx + 1}</td>
             <td style="border:1px solid #000;padding:4px;vertical-align:top;">
-              <textarea rows="2" onchange="updateLckbRowField('${row.id}', 'uraian', this.value)" placeholder="Isi uraian tugas / kegiatan..." class="w-full bg-amber-50/30 focus:bg-emerald-50/40 px-1.5 py-0.5 focus:outline-none resize-y" style="font-family:'Times New Roman',Times,serif;font-size:11pt;">${escapeHtml(row.uraian || '')}</textarea>
+              <textarea rows="1" oninput="autoGrowTextarea(this);updateLckbRowField('${row.id}', 'uraian', this.value)" placeholder="Isi uraian tugas / kegiatan..." class="w-full bg-amber-50/30 focus:bg-emerald-50/40 px-1.5 py-0.5 focus:outline-none overflow-hidden resize-none block" style="font-family:'Times New Roman',Times,serif;font-size:11pt;min-height:32px;">${escapeHtml(row.uraian || '')}</textarea>
             </td>
             <td style="border:1px solid #000;padding:4px;text-align:center;vertical-align:top;">
               <select onchange="updateLckbRowField('${row.id}', 'volume', this.value)" class="w-full text-center border border-slate-300 rounded px-1 py-0.5 bg-amber-50/40" style="font-family:'Times New Roman',Times,serif;font-size:11pt;">
@@ -5262,13 +5286,94 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
               </select>
             </td>
             <td style="border:1px solid #000;padding:4px;vertical-align:top;">
-              <textarea rows="2" onchange="updateLckbRowField('${row.id}', 'bukti', this.value)" placeholder="Isi bukti dokumen..." class="w-full bg-amber-50/30 focus:bg-emerald-50/40 px-1.5 py-0.5 focus:outline-none resize-y" style="font-family:'Times New Roman',Times,serif;font-size:11pt;">${escapeHtml(row.bukti || '')}</textarea>
+              <textarea rows="1" oninput="autoGrowTextarea(this);updateLckbRowField('${row.id}', 'bukti', this.value)" placeholder="Isi bukti dokumen..." class="w-full bg-amber-50/30 focus:bg-emerald-50/40 px-1.5 py-0.5 focus:outline-none overflow-hidden resize-none block" style="font-family:'Times New Roman',Times,serif;font-size:11pt;min-height:32px;">${escapeHtml(row.bukti || '')}</textarea>
             </td>
             <td class="font-sans" style="border:1px solid #000;padding:4px;text-align:center;vertical-align:top;">
               <button type="button" onclick="deleteLckbRow('${row.id}')" title="Hapus baris" class="text-[11px] text-rose-600 hover:underline font-bold">Hapus</button>
             </td>
           </tr>`;
       }).join(''));
+      requestAnimationFrame(autoGrowAllLaporanTextareas);
+    }
+
+    async function saveWordHtmlDocToPersonalVault(fileName, docTitle, bodyHtml) {
+      const fullDoc = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+        <head><meta charset='utf-8'><title>${escapeHtml(docTitle)}</title>
+        <!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->
+        <style>
+          @page WordSection1 { size: 21.0cm 29.7cm; margin: 2.0cm 2.0cm 2.0cm 2.0cm; }
+          div.WordSection1 { page: WordSection1; }
+          body, p, div, td, th { font-family: 'Times New Roman', Times, serif !important; font-size: 11pt !important; color: #000000 !important; }
+        </style>
+        </head><body><div class="WordSection1">${bodyHtml}</div></body></html>`;
+      const blob = new Blob(['\ufeff', fullDoc], { type: 'application/msword' });
+      if (blob.size > MAX_UPLOAD_BYTES) {
+        alert('Ukuran dokumen melebihi batas 2 MB per file.');
+        return;
+      }
+      try {
+        setSyncStatus('syncing', 'Menyimpan ke Berkas Pribadi...');
+        const b64 = await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(String(r.result || '').split(',')[1] || '');
+          r.onerror = () => reject(r.error);
+          r.readAsDataURL(blob);
+        });
+        const res = await callServerApi({
+          action: 'upload_vault_file',
+          token: currentSession.token,
+          name: fileName,
+          mimeType: 'application/msword',
+          base64: b64
+        });
+        if (!Array.isArray(userWorkspace.vaultIndex)) userWorkspace.vaultIndex = [];
+        userWorkspace.vaultIndex.push({
+          id: 'fil_' + Date.now(),
+          kind: 'file',
+          name: fileName,
+          mimeType: 'application/msword',
+          size: blob.size,
+          parentId: null,
+          driveFileId: res.driveFileId,
+          createdAt: new Date().toISOString()
+        });
+        clearTimeout(saveDebounce);
+        isSavingWorkspace = true;
+        isWorkspaceDirty = false;
+        try {
+          await callServerApi({
+            action: 'save_workspace',
+            token: currentSession.token,
+            workspace: userWorkspace
+          });
+        } finally {
+          isSavingWorkspace = false;
+        }
+        setSyncStatus('ok', 'Tersimpan di Server');
+        renderDashboard();
+        if (currentMainView === 'berkas') renderVaultView();
+        if (confirm(`Dokumen "${fileName}" berhasil tersimpan di Berkas Pribadi! Buka menu Berkas Pribadi sekarang?`)) {
+          currentVaultFolderId = null;
+          switchMainView('berkas');
+        }
+      } catch (err) {
+        setSyncStatus('error', 'Gagal menyimpan');
+        alert('Gagal menyimpan ke Berkas Pribadi: ' + err.message);
+      }
+    }
+
+    async function saveLaporanKerjaToPersonalVault() {
+      const lk = ensureLaporanKerjaData();
+      const monthName = (BULAN_INDO_LIST[(Number(lk.printMonth) || 1) - 1] || 'DESEMBER').toUpperCase();
+      const fileName = `LAPORAN_KERJA_${monthName}_${lk.printYear}.doc`;
+      await saveWordHtmlDocToPersonalVault(fileName, `Laporan Kerja ${monthName} ${lk.printYear}`, buildLaporanKerjaPrintableHtml());
+    }
+
+    async function saveLckbToPersonalVault() {
+      const { ld } = ensureLckbData();
+      const monthName = (BULAN_INDO_LIST[(Number(ld.selectedMonth) || 1) - 1] || 'DESEMBER').toUpperCase();
+      const fileName = `LCKB_${monthName}_${ld.selectedYear}.doc`;
+      await saveWordHtmlDocToPersonalVault(fileName, `LCKB ${monthName} ${ld.selectedYear}`, buildLckbPrintableHtml());
     }
 
     function updateLckbRowField(rowId, field, val) {
@@ -6056,6 +6161,7 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
 
     function getSelectedExportOptions() {
       return {
+        nisn: Boolean(el('expOptNisn')?.checked),
         taskDetails: Boolean(el('expOptTaskDetails')?.checked),
         avgTask: Boolean(el('expOptAvgTask')?.checked),
         uas: Boolean(el('expOptUas')?.checked),
@@ -6074,7 +6180,8 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
       const kkmVal = Number(rec.kkm ?? 75);
       const taskNames = rec.taskNames || [];
 
-      const headers = ['No', 'Nama Siswa', 'NISN'];
+      const headers = ['No', 'Nama Siswa'];
+      if (opts.nisn !== false) headers.push('NISN');
       if (opts.taskDetails) {
         taskNames.forEach(tn => {
           headers.push(tn);
@@ -6110,7 +6217,8 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
       const rows = (mc.students || []).map((st, idx) => {
         const sd = rec.studentData[st.id] || {};
         const sc = computeStudentGrade(sd, rec);
-        const row = [idx + 1, st.name, st.nis || '-'];
+        const row = [idx + 1, st.name];
+        if (opts.nisn !== false) row.push(st.nis || '-');
 
         if (opts.taskDetails) {
           taskNames.forEach((_, ti) => {
