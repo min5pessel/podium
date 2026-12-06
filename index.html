@@ -4609,7 +4609,6 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
         saveUserWorkspace();
       } catch (err) {
         if (outBox) outBox.innerHTML = `<p class="text-rose-600 font-bold text-center py-12 font-sans text-xs">${escapeHtml(err.message)}</p>`;
-      }
       } finally {
         if (btn) { btn.disabled = false; btn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i><span>Susun Perangkat Ajar Sekarang</span>`; }
         refreshIconsSafe();
