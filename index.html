@@ -1988,7 +1988,7 @@
     // KONFIGURASI SERVER 1 GOOGLE DRIVE (DIISI ADMIN SEKALI SAJA)
     // =========================================================================
     const DEFAULT_SERVER_URL = "https://script.google.com/macros/s/AKfycbwxDyNDttnocgJHvSQ_wFboQ3uK3psBpxf0rHiTIhFR2vkcFuqnSSssGt7d8istIJ-l/exec"; // <-- Admin menempelkan URL Web App (/exec) di sini sebelum dibagikan ke guru
-    const DEFAULT_AI_SERVER_URL = "https://script.google.com/macros/s/AKfycbyszso_kJACdf9XDqDDW80zLkdU-4MGwXupj6TKU56Re1ne4drGKRrzE4L6a9LNA7J0CQ/exec"; // <-- Isi URL Web App (/exec) proyek Google Apps Script khusus AI
+    const DEFAULT_AI_SERVER_URL = "https://script.google.com/macros/s/AKfycbyszso_kJACdf9XDqDDW80zLkdU-4MGwXupj6TKU56Re1ne4drGKRrzE4L6a9LNA7J0CQ/exec"; // <-- URL Web App (/exec) proyek Google Apps Script khusus AI
     const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // Batas ketat 2 MB per file (Poin 8)
     const SESSION_KEY = "podium_active_session_v1";
     const TEMP_URL_KEY = "podium_server_url_override";
@@ -4404,9 +4404,9 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
         const aiEndpoint = (DEFAULT_AI_SERVER_URL || "").trim();
         let res = null;
         if (aiEndpoint && aiEndpoint !== serverUrl) {
+          const aiController = new AbortController();
+          const aiTimer = setTimeout(() => aiController.abort(), 95000);
           try {
-            const aiController = new AbortController();
-            const aiTimer = setTimeout(() => aiController.abort(), 95000);
             const aiHttpRes = await fetch(aiEndpoint, {
               method: 'POST',
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -4418,10 +4418,29 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
               signal: aiController.signal
             });
             clearTimeout(aiTimer);
-            const parsedAi = JSON.parse(await aiHttpRes.text());
-            if (parsedAi && parsedAi.ok) res = parsedAi;
-          } catch (ignoreSecondaryAiErr) {
-            res = null;
+            const rawAiText = await aiHttpRes.text();
+            let parsedAi = null;
+            try {
+              parsedAi = JSON.parse(rawAiText);
+            } catch (aiJsonErr) {
+              throw new Error('Respons Server AI terpisah tidak valid (bukan JSON). Pastikan deployment Web App sudah berstatus New version.');
+            }
+            if (parsedAi && parsedAi.ok) {
+              res = parsedAi;
+            } else {
+              throw new Error(parsedAi?.error || 'Server AI terpisah mengembalikan status gagal.');
+            }
+          } catch (aiErr) {
+            clearTimeout(aiTimer);
+            if (aiErr && aiErr.name === 'AbortError') {
+              throw new Error('Waktu koneksi ke Server AI habis (timeout 95 detik). Coba singkat rincian atau klik Susun Perangkat Ajar Sekarang lagi.');
+            }
+            // Jika server AI terpisah belum dikonfigurasi GEMINI_API_KEY, coba fallback ke server utama
+            if (/GEMINI_API_KEY/i.test(String(aiErr?.message || ''))) {
+              res = null;
+            } else {
+              throw aiErr;
+            }
           }
         }
         if (!res) {
