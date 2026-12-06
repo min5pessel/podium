@@ -596,6 +596,9 @@
             <!-- Toolbar Aksi & Ekspor Laporan Kerja -->
             <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
               <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="createNewLaporanKerja()" class="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-2xs">
+                  <i data-lucide="file-plus-2" class="w-4 h-4"></i> Buat Laporan Kerja Baru
+                </button>
                 <button type="button" onclick="generateLaporanKerjaSixWorkDays()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
                   <i data-lucide="calendar-check" class="w-4 h-4"></i> Isi Otomatis 6 Hari Kerja (Senin–Sabtu)
                 </button>
@@ -703,6 +706,20 @@
                 </table>
               </div>
             </div>
+
+            <!-- Riwayat Laporan Kerja Sebelumnya -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                <div>
+                  <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
+                    <i data-lucide="history" class="w-4 h-4 text-emerald-700"></i>
+                    <span>Riwayat Laporan Kerja Tersimpan</span>
+                  </h3>
+                  <p class="text-[11px] text-slate-500">Data otomatis diarsipkan di sini saat Anda menekan <b>Buat Laporan Kerja Baru</b>. Klik <b>Buka / Muat</b> untuk menampilkan kembali ke template.</p>
+                </div>
+              </div>
+              <div id="lkHistoryListContainer" class="space-y-2 max-h-72 overflow-y-auto custom-scrollbar"></div>
+            </div>
           </div>
 
           <!-- =============================================================== -->
@@ -712,6 +729,9 @@
             <!-- Toolbar Aksi & Ekspor LCKB -->
             <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
               <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="createNewLckb()" class="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-2xs">
+                  <i data-lucide="file-plus-2" class="w-4 h-4"></i> Buat LCKB Baru
+                </button>
                 <button type="button" onclick="addLckbRow()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
                   <i data-lucide="plus" class="w-4 h-4"></i> Tambah Baris Tabel
                 </button>
@@ -828,6 +848,20 @@
                   </tbody>
                 </table>
               </div>
+            </div>
+
+            <!-- Riwayat LCKB Sebelumnya -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                <div>
+                  <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
+                    <i data-lucide="history" class="w-4 h-4 text-emerald-700"></i>
+                    <span>Riwayat LCKB Tersimpan</span>
+                  </h3>
+                  <p class="text-[11px] text-slate-500">Data LCKB sebelumnya otomatis tersimpan di riwayat ini saat Anda menekan <b>Buat LCKB Baru</b>. Klik <b>Buka / Muat</b> untuk menampilkan kembali ke template.</p>
+                </div>
+              </div>
+              <div id="lckbHistoryListContainer" class="space-y-2 max-h-72 overflow-y-auto custom-scrollbar"></div>
             </div>
           </div>
         </section>
@@ -1954,7 +1988,7 @@
     // KONFIGURASI SERVER 1 GOOGLE DRIVE (DIISI ADMIN SEKALI SAJA)
     // =========================================================================
     const DEFAULT_SERVER_URL = "https://script.google.com/macros/s/AKfycbwxDyNDttnocgJHvSQ_wFboQ3uK3psBpxf0rHiTIhFR2vkcFuqnSSssGt7d8istIJ-l/exec"; // <-- Admin menempelkan URL Web App (/exec) di sini sebelum dibagikan ke guru
-    const DEFAULT_AI_SERVER_URL = "https://script.google.com/macros/s/AKfycby1Q-Wu91wFm9Szn6ZyH7-pLDYWky57dr57uFrLtor7PWMt6U9ByxDaU_k98XvSkTzh_w/exec"; // <-- Opsional: isi URL Web App (/exec) proyek Google Apps Script khusus AI jika ingin dipisah dari server utama
+    const DEFAULT_AI_SERVER_URL = "https://script.google.com/macros/s/AKfycbyszso_kJACdf9XDqDDW80zLkdU-4MGwXupj6TKU56Re1ne4drGKRrzE4L6a9LNA7J0CQ/exec"; // <-- Isi URL Web App (/exec) proyek Google Apps Script khusus AI
     const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // Batas ketat 2 MB per file (Poin 8)
     const SESSION_KEY = "podium_active_session_v1";
     const TEMP_URL_KEY = "podium_server_url_override";
@@ -4368,37 +4402,29 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
 
       try {
         const aiEndpoint = (DEFAULT_AI_SERVER_URL || "").trim();
-        let res;
-        if (aiEndpoint) {
-          const aiController = new AbortController();
-          const aiTimer = setTimeout(() => aiController.abort(), 95000);
-          let aiHttpRes;
+        let res = null;
+        if (aiEndpoint && aiEndpoint !== serverUrl) {
           try {
-            aiHttpRes = await fetch(aiEndpoint, {
+            const aiController = new AbortController();
+            const aiTimer = setTimeout(() => aiController.abort(), 95000);
+            const aiHttpRes = await fetch(aiEndpoint, {
               method: 'POST',
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
               body: JSON.stringify({
                 action: 'generate_ai',
+                token: currentSession?.token || '',
                 prompt
               }),
               signal: aiController.signal
             });
-          } catch (aiNetErr) {
             clearTimeout(aiTimer);
-            if (aiNetErr && aiNetErr.name === 'AbortError') {
-              throw new Error('Waktu koneksi ke Server AI habis (timeout 95 detik). Coba singkat rincian atau klik Susun Perangkat Ajar Sekarang lagi.');
-            }
-            throw aiNetErr;
+            const parsedAi = JSON.parse(await aiHttpRes.text());
+            if (parsedAi && parsedAi.ok) res = parsedAi;
+          } catch (ignoreSecondaryAiErr) {
+            res = null;
           }
-          clearTimeout(aiTimer);
-          const aiRawText = await aiHttpRes.text();
-          try {
-            res = JSON.parse(aiRawText);
-          } catch (aiParseErr) {
-            throw new Error('Respons Server AI tidak valid (bukan JSON). Pastikan deployment AI Gateway sudah di-deploy sebagai New version.');
-          }
-          if (!res.ok) throw new Error(res.error || 'Gagal mendapatkan respons dari Server AI.');
-        } else {
+        }
+        if (!res) {
           res = await callServerApi({
             action: 'generate_ai',
             token: currentSession.token,
@@ -5100,6 +5126,110 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
           </tr>`;
       }).join(''));
       requestAnimationFrame(autoGrowAllLaporanTextareas);
+      renderLkHistoryList();
+    }
+
+    function createNewLaporanKerja() {
+      const lk = ensureLaporanKerjaData();
+      const hasAnyData = Boolean(
+        (lk.nama || '').trim() ||
+        (lk.nip || '').trim() ||
+        (lk.levelJabatan || '').trim() ||
+        (lk.pangkat || '').trim() ||
+        (lk.golongan || '').trim() ||
+        (lk.rows || []).some(r => (r.pekerjaan || '').trim() || (r.kegiatanManual || '').trim())
+      );
+
+      if (hasAnyData) {
+        if (!confirm('Simpan Laporan Kerja saat ini ke Riwayat di bawah dan kosongkan template untuk membuat Laporan Kerja baru?')) return;
+        if (!Array.isArray(lk.history)) lk.history = [];
+        const monthName = BULAN_INDO_LIST[(Number(lk.printMonth) || 1) - 1] || 'Desember';
+        const filledRowsCount = (lk.rows || []).filter(r => (r.pekerjaan || '').trim()).length;
+        lk.history.unshift({
+          id: 'lkh_' + Date.now(),
+          title: `Laporan Kerja — ${monthName} ${lk.printYear || 2026}`,
+          nama: lk.nama || '',
+          nip: lk.nip || '',
+          levelJabatan: lk.levelJabatan || '',
+          pangkat: lk.pangkat || '',
+          golongan: lk.golongan || '',
+          signCity: lk.signCity || 'Pasar Baru',
+          printDay: lk.printDay || 30,
+          printMonth: lk.printMonth || 12,
+          printYear: lk.printYear || 2026,
+          filledCount: filledRowsCount,
+          rows: JSON.parse(JSON.stringify(lk.rows || [])),
+          savedAt: new Date().toISOString()
+        });
+      }
+
+      // Reset template kembali kosong
+      lk.nama = '';
+      lk.nip = '';
+      lk.levelJabatan = '';
+      lk.pangkat = '';
+      lk.golongan = '';
+      const dates = computeSixWorkDayDates(lk.printYear || 2026, (Number(lk.printMonth) || 12) - 1);
+      lk.rows = dates.map((tgl, idx) => ({
+        id: 'lk_' + idx + '_' + Date.now(),
+        kegiatan: 'Kegiatan Harian',
+        kegiatanManual: '',
+        pekerjaan: '',
+        tanggal: tgl
+      }));
+
+      saveUserWorkspace(true);
+      renderLaporanKerjaView();
+      renderDashboard();
+    }
+
+    function renderLkHistoryList() {
+      const lk = ensureLaporanKerjaData();
+      const list = Array.isArray(lk.history) ? lk.history : [];
+      setHtml('lkHistoryListContainer', list.length === 0
+        ? `<p class="text-xs text-slate-400 text-center py-4">Belum ada riwayat Laporan Kerja tersimpan.</p>`
+        : list.map(item => `
+            <div class="p-3 rounded-xl border border-slate-200 hover:border-emerald-400 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="min-w-0 flex-1">
+                <p class="font-bold text-slate-900 truncate">${escapeHtml(item.title || 'Laporan Kerja')}</p>
+                <p class="text-[11px] text-slate-500">
+                  Nama: <b>${escapeHtml(item.nama || '-')}</b> • ${item.filledCount || 0} kegiatan terisi • Diarsipkan: ${formatDateIndo((item.savedAt || todayIso).slice(0, 10))}
+                </p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="loadLkFromHistory('${item.id}')" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded-lg font-bold">Buka / Muat</button>
+                <button type="button" onclick="deleteLkFromHistory('${item.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1.5 rounded-lg font-bold">Hapus</button>
+              </div>
+            </div>`).join(''));
+    }
+
+    function loadLkFromHistory(histId) {
+      const lk = ensureLaporanKerjaData();
+      const item = (lk.history || []).find(x => x.id === histId);
+      if (!item) return;
+      if (!confirm(`Muat "${item.title}" ke dalam lembar kerja utama? (Isian lembar kerja yang sedang aktif akan diganti).`)) return;
+      lk.nama = item.nama || '';
+      lk.nip = item.nip || '';
+      lk.levelJabatan = item.levelJabatan || '';
+      lk.pangkat = item.pangkat || '';
+      lk.golongan = item.golongan || '';
+      lk.signCity = item.signCity || 'Pasar Baru';
+      lk.printDay = item.printDay || 30;
+      lk.printMonth = item.printMonth || 12;
+      lk.printYear = item.printYear || 2026;
+      lk.rows = JSON.parse(JSON.stringify(item.rows || []));
+      saveUserWorkspace(true);
+      populateLaporanDateDropdowns();
+      renderLaporanKerjaView();
+      renderDashboard();
+    }
+
+    function deleteLkFromHistory(histId) {
+      if (!confirm('Hapus riwayat Laporan Kerja ini?')) return;
+      const lk = ensureLaporanKerjaData();
+      lk.history = (lk.history || []).filter(x => x.id !== histId);
+      saveUserWorkspace();
+      renderLkHistoryList();
     }
 
     function updateLkRowKegiatan(rowId, val) {
@@ -5294,6 +5424,101 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
           </tr>`;
       }).join(''));
       requestAnimationFrame(autoGrowAllLaporanTextareas);
+      renderLckbHistoryList();
+    }
+
+    function createNewLckb() {
+      const { ld, rec } = ensureLckbData();
+      const hasAnyData = Boolean(
+        (rec.nama || '').trim() ||
+        (rec.jabatan || '').trim() ||
+        (rec.unitKerja || '').trim() ||
+        (rec.signPlace || '').trim() ||
+        (rec.signDate || '').trim() ||
+        (rec.signJabatan || '').trim() ||
+        (rec.signName || '').trim() ||
+        (rec.signNip || '').trim() ||
+        (rec.rows || []).some(r => (r.uraian || '').trim() || (r.bukti || '').trim())
+      );
+
+      if (hasAnyData) {
+        if (!confirm('Simpan LCKB saat ini ke Riwayat di bawah dan kosongkan template untuk membuat LCKB baru?')) return;
+        if (!Array.isArray(ld.history)) ld.history = [];
+        const monthName = (BULAN_INDO_LIST[(Number(ld.selectedMonth) || 1) - 1] || 'DESEMBER').toUpperCase();
+        const filledRows = (rec.rows || []).filter(r => (r.uraian || '').trim() || (r.bukti || '').trim()).length;
+        ld.history.unshift({
+          id: 'lckbh_' + Date.now(),
+          title: `LCKB — ${monthName} ${ld.selectedYear || 2026}`,
+          selectedMonth: ld.selectedMonth || 12,
+          selectedYear: ld.selectedYear || 2026,
+          snapshot: JSON.parse(JSON.stringify(rec)),
+          filledCount: filledRows,
+          savedAt: new Date().toISOString()
+        });
+      }
+
+      // Reset template LCKB kembali kosong (12 baris kosong standar)
+      rec.nama = '';
+      rec.jabatan = '';
+      rec.unitKerja = '';
+      rec.signPlace = '';
+      rec.signDate = '';
+      rec.signJabatan = '';
+      rec.signName = '';
+      rec.signNip = '';
+      rec.rows = Array.from({ length: 12 }, (_, i) => ({
+        id: 'lckb_' + i + '_' + Date.now(),
+        uraian: '',
+        volume: '1',
+        bukti: ''
+      }));
+
+      saveUserWorkspace(true);
+      renderLckbView();
+      renderDashboard();
+    }
+
+    function renderLckbHistoryList() {
+      const { ld } = ensureLckbData();
+      const list = Array.isArray(ld.history) ? ld.history : [];
+      setHtml('lckbHistoryListContainer', list.length === 0
+        ? `<p class="text-xs text-slate-400 text-center py-4">Belum ada riwayat LCKB tersimpan.</p>`
+        : list.map(item => `
+            <div class="p-3 rounded-xl border border-slate-200 hover:border-emerald-400 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="min-w-0 flex-1">
+                <p class="font-bold text-slate-900 truncate">${escapeHtml(item.title || 'LCKB')}</p>
+                <p class="text-[11px] text-slate-500">
+                  Nama: <b>${escapeHtml(item.snapshot?.nama || '-')}</b> • ${item.filledCount || 0} baris terisi • Diarsipkan: ${formatDateIndo((item.savedAt || todayIso).slice(0, 10))}
+                </p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="loadLckbFromHistory('${item.id}')" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded-lg font-bold">Buka / Muat</button>
+                <button type="button" onclick="deleteLckbFromHistory('${item.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1.5 rounded-lg font-bold">Hapus</button>
+              </div>
+            </div>`).join(''));
+    }
+
+    function loadLckbFromHistory(histId) {
+      const { ld } = ensureLckbData();
+      const item = (ld.history || []).find(x => x.id === histId);
+      if (!item) return;
+      if (!confirm(`Muat "${item.title}" ke dalam template LCKB? (Isian LCKB aktif saat ini akan diganti).`)) return;
+      ld.selectedMonth = item.selectedMonth || ld.selectedMonth;
+      ld.selectedYear = item.selectedYear || ld.selectedYear;
+      const key = `${ld.selectedYear}_${ld.selectedMonth}`;
+      ld.monthlyRecords[key] = JSON.parse(JSON.stringify(item.snapshot));
+      saveUserWorkspace(true);
+      populateLaporanDateDropdowns();
+      renderLckbView();
+      renderDashboard();
+    }
+
+    function deleteLckbFromHistory(histId) {
+      if (!confirm('Hapus riwayat LCKB ini?')) return;
+      const { ld } = ensureLckbData();
+      ld.history = (ld.history || []).filter(x => x.id !== histId);
+      saveUserWorkspace();
+      renderLckbHistoryList();
     }
 
     async function saveWordHtmlDocToPersonalVault(fileName, docTitle, bodyHtml) {
