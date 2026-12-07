@@ -2187,8 +2187,11 @@ function doPost(e) {
 
 function handleApiAction_(body) {
   const lock = LockService.getScriptLock();
+  const hasLock = lock.tryLock(20000);
+  if (!hasLock) {
+    return jsonOut_({ ok: false, error: 'Server sedang sibuk melayani banyak pengguna. Silakan coba lagi dalam 2 detik.' });
+  }
   try {
-    lock.tryLock(10000);
     const action = body.action || '';
     const root = getRootFolder_();
     const usersMap = readJsonFile_(root, USERS_FILE, {});
@@ -2266,7 +2269,13 @@ function handleApiAction_(body) {
       const uname = String(body.username || '').trim().toLowerCase();
       const pass = String(body.password || '');
       const user = usersMap[uname];
-      if (!user || hashPassword_(pass, user.salt) !== user.passHash) {
+      if (!user) {
+        return jsonOut_({ ok: false, error: 'Username atau kata sandi salah.' });
+      }
+      if (!user.salt || !user.passHash) {
+        return jsonOut_({ ok: false, error: 'Data kredensial akun belum lengkap. Hubungi Admin untuk reset password.' });
+      }
+      if (hashPassword_(pass, user.salt) !== user.passHash) {
         return jsonOut_({ ok: false, error: 'Username atau kata sandi salah.' });
       }
       user.lastAccess = new Date().toISOString();
@@ -2302,13 +2311,14 @@ function handleApiAction_(body) {
       if (authUser.role === 'admin' || authUser.role === 'kepala_madrasah') {
         extra.totalTeachers = Object.keys(usersMap).length;
       }
-      const latestUsersMap = readJsonFile_(root, USERS_FILE, usersMap);
-      if (latestUsersMap[authUser.username]) {
-        latestUsersMap[authUser.username].lastAccess = new Date().toISOString();
-        writeJsonFile_(root, USERS_FILE, latestUsersMap);
+      const nowIso = new Date().toISOString();
+      const prevMs = usersMap[authUser.username]?.lastAccess ? new Date(usersMap[authUser.username].lastAccess).getTime() : 0;
+      if (usersMap[authUser.username] && (Date.now() - prevMs > 30000)) {
+        usersMap[authUser.username].lastAccess = nowIso;
+        writeJsonFile_(root, USERS_FILE, usersMap);
       }
       if (authUser.role === 'admin') {
-        extra.usersList = Object.values(latestUsersMap).map(u => {
+        extra.usersList = Object.values(usersMap).map(u => {
           let uSubj = u.subject || '';
           if (!uSubj) {
             try {
@@ -2322,39 +2332,17 @@ function handleApiAction_(body) {
           };
         });
       }
-      const freshShared = readJsonFile_(root, SHARED_FILE, sharedData);
-      if (!freshShared.presenceMap || typeof freshShared.presenceMap !== 'object') freshShared.presenceMap = {};
-      freshShared.presenceMap[authUser.username] = new Date().toISOString();
-      writeJsonFile_(root, SHARED_FILE, freshShared);
-      sharedData.presenceMap = freshShared.presenceMap;
-      if (authUser.role === 'admin' && Array.isArray(extra.usersList)) {
-        extra.usersList = extra.usersList.map(item => {
-          const pTs = freshShared.presenceMap[item.username] || '';
-          const uTs = item.lastAccess || '';
-          const pMs = pTs ? new Date(pTs).getTime() : 0;
-          const uMs = uTs ? new Date(uTs).getTime() : 0;
-          const bestIso = (pMs >= uMs) ? (pTs || uTs) : (uTs || pTs);
-          return {
-            ...item,
-            lastAccess: bestIso
-          };
-        });
-      }
-      return jsonOut_({ ok: true, shared: freshShared, workspace: workspace, extra: extra });
+      return jsonOut_({ ok: true, shared: sharedData, workspace: workspace, extra: extra });
     }
 
     // 3b. HEARTBEAT / LAST ACCESS PING (CEPAT & RINGAN)
     if (action === 'heartbeat') {
       const nowIso = new Date().toISOString();
-      const latestUsersMap = readJsonFile_(root, USERS_FILE, usersMap);
-      if (latestUsersMap[authUser.username]) {
-        latestUsersMap[authUser.username].lastAccess = nowIso;
-        writeJsonFile_(root, USERS_FILE, latestUsersMap);
+      const prevMs = usersMap[authUser.username]?.lastAccess ? new Date(usersMap[authUser.username].lastAccess).getTime() : 0;
+      if (usersMap[authUser.username] && (Date.now() - prevMs > 30000)) {
+        usersMap[authUser.username].lastAccess = nowIso;
+        writeJsonFile_(root, USERS_FILE, usersMap);
       }
-      const freshSharedHb = readJsonFile_(root, SHARED_FILE, sharedData);
-      if (!freshSharedHb.presenceMap || typeof freshSharedHb.presenceMap !== 'object') freshSharedHb.presenceMap = {};
-      freshSharedHb.presenceMap[authUser.username] = nowIso;
-      writeJsonFile_(root, SHARED_FILE, freshSharedHb);
       return jsonOut_({ ok: true, lastAccess: nowIso });
     }
 
@@ -2364,11 +2352,16 @@ function handleApiAction_(body) {
       const userFolder = getOrCreateSubFolder_(root, 'User_' + authUser.username);
       writeJsonFile_(userFolder, 'workspace.json', wsObj);
       if (usersMap[authUser.username]) {
-        usersMap[authUser.username].lastAccess = new Date().toISOString();
-        if (wsObj.subject !== undefined) {
-          usersMap[authUser.username].subject = String(wsObj.subject || '').trim();
+        const nextSubj = wsObj.subject !== undefined ? String(wsObj.subject || '').trim() : (usersMap[authUser.username].subject || '');
+        const subjChanged = nextSubj !== (usersMap[authUser.username].subject || '');
+        const prevMs = usersMap[authUser.username].lastAccess ? new Date(usersMap[authUser.username].lastAccess).getTime() : 0;
+        if (subjChanged || (Date.now() - prevMs > 30000)) {
+          usersMap[authUser.username].lastAccess = new Date().toISOString();
+          if (wsObj.subject !== undefined) {
+            usersMap[authUser.username].subject = nextSubj;
+          }
+          writeJsonFile_(root, USERS_FILE, usersMap);
         }
-        writeJsonFile_(root, USERS_FILE, usersMap);
       }
       return jsonOut_({ ok: true });
     }
@@ -2627,7 +2620,7 @@ function handleApiAction_(body) {
   } catch (err) {
     return jsonOut_({ ok: false, error: String(err) });
   } finally {
-    try { lock.releaseLock(); } catch (ignoreLock) {}
+    try { if (hasLock) lock.releaseLock(); } catch (ignoreLock) {}
   }
 }`;
 
