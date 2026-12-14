@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#064e3b" />
   <title>PODIUM - Portal Database dan Informasi Utama Madrasah</title>
 
@@ -546,7 +546,7 @@
                   </select>
                   <span id="attendanceMonthSummaryBadge" class="text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">Bulan Aktif</span>
                 </div>
-                <span class="text-[11px] text-slate-500">Setiap bulan memiliki rekap absensi tersendiri & otomatis terakumulasi ke Ekspor Nilai.</span>
+                <span class="text-[11px] text-slate-500">Setiap bulan memiliki rekap absensi tersendiri & otomatis terakumulasi ke Rapor.</span>
               </div>
               <div class="overflow-x-auto custom-scrollbar">
                 <table class="w-full text-left border-collapse text-xs">
@@ -566,6 +566,9 @@
                 </table>
               </div>
             </div>
+
+                      </div>
+        </section>
 
         <!-- ================================================================= -->
         <!-- HALAMAN 3: LAPORAN KERJA & LCKB (SESUAI TEMPLATE RESMI A4 TNR 11) -->
@@ -1345,7 +1348,7 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                   <input type="text" id="adminMasterStudentSearch" oninput="renderAdminSelectedClassStudents()" placeholder="Cari nama / NISN siswa..." class="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-xl w-48" />
-                  <button type="button" onclick="adminSortMasterClassStudents()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl">Urutkan Abjad (A-Z)</button>
+                  <button type="button" onclick="sortMasterClassStudentsNow()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl">Urutkan Abjad (A-Z)</button>
                   <button type="button" onclick="adminAddSingleStudentToMasterClass()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-1.5 rounded-xl">+ Tambah Siswa</button>
                   <button type="button" onclick="adminSelectedMasterClassId=null;renderAdminPanel()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2.5 py-1.5 rounded-xl">Tutup</button>
                 </div>
@@ -3843,8 +3846,7 @@ function handleApiAction_(body) {
     }
 
     function switchClassSubTab(tab) {
-      if (tab === 'rapor') tab = 'grades';
-      currentClassSubTab = tab;
+      currentClassSubTab = tab === 'rapor' ? 'grades' : tab;
       ['grades', 'attendance'].forEach(t => {
         el('panel-' + t)?.classList.toggle('hidden', t !== tab);
         const btn = el('subtab-' + t);
@@ -3999,7 +4001,6 @@ function handleApiAction_(body) {
             <td class="py-2.5 px-3 text-right"><button type="button" onclick="resetAtt('${st.id}')" class="text-rose-600">Reset</button></td>
           </tr>`;
         }).join(''));
-      }
       refreshIconsSafe();
     }
 
@@ -4051,11 +4052,6 @@ function handleApiAction_(body) {
       if (el('gradesKkmInput')) el('gradesKkmInput').value = b.rec.kkm;
       if (el('classKkmInput')) el('classKkmInput').value = b.rec.kkm;
       saveUserWorkspace(); renderActiveClassContent();
-    }
-    function setRaporNote(stId, note) {
-      const b = getActiveClassBundle(); if (!b) return;
-      b.rec.studentData[stId].raporNote = note;
-      saveUserWorkspace();
     }
     function stepAtt(stId, f, d) {
       const b = getActiveClassBundle(); if (!b) return;
@@ -6372,7 +6368,7 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
                 </h4>
                 <p class="text-[11px] text-slate-500 mt-0.5">${(mc.students || []).length} Siswa Terdaftar</p>
               </div>
-              <button type="button" onclick="event.stopPropagation();deleteMasterClass('${mc.id}')" class="text-xs text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg font-bold">Hapus</button>
+              <div class="flex items-center gap-1" onclick="event.stopPropagation()"><button type="button" onclick="sortMasterClassStudentsNow('${mc.id}')" title="Urutkan siswa sesuai abjad" class="text-[11px] bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-2 py-1 rounded-lg font-bold">A-Z</button><button type="button" onclick="deleteMasterClass('${mc.id}')" class="text-xs text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg font-bold">Hapus</button></div>
             </div>`;
           }).join(''));
 
@@ -6440,21 +6436,21 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
       openModal('masterClassModal');
     }
 
-    function sortStudentsAlphabetically(studentsArr) {
-      if (!Array.isArray(studentsArr)) return [];
-      return studentsArr.sort((a, b) =>
-        String(a.name || '').trim().localeCompare(String(b.name || '').trim(), 'id', { sensitivity: 'base' })
+    function sortStudentsAlphabetically(students) {
+      return [...(students || [])].sort((a, b) =>
+        String(a?.name || '').trim().localeCompare(String(b?.name || '').trim(), 'id', { sensitivity: 'base' })
       );
     }
 
-    async function adminSortMasterClassStudents() {
-      if (!adminSelectedMasterClassId) return;
-      const mc = (sharedMadrasahData.masterClasses || []).find(c => c.id === adminSelectedMasterClassId);
-      if (!mc || !Array.isArray(mc.students)) return;
-      sortStudentsAlphabetically(mc.students);
+    async function sortMasterClassStudentsNow(classId) {
+      const targetId = classId || adminSelectedMasterClassId;
+      if (!targetId) return;
+      const mc = (sharedMadrasahData.masterClasses || []).find(c => c.id === targetId);
+      if (!mc) return;
+      mc.students = sortStudentsAlphabetically(mc.students || []);
       await callServerApi({ action: 'admin_save_shared', token: currentSession.token, masterClasses: sharedMadrasahData.masterClasses });
       renderAdminPanel();
-      alert(`Daftar siswa kelas ${mc.name} berhasil diurutkan sesuai abjad (A-Z)!`);
+      alert(`Daftar siswa kelas "${mc.name}" berhasil diurutkan sesuai abjad (A-Z).`);
     }
 
     async function saveMasterClassManual(e) {
@@ -6467,11 +6463,9 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
       });
       const existing = (sharedMadrasahData.masterClasses || []).find(c => c.name.toLowerCase() === cname.toLowerCase());
       if (existing) {
-        existing.students.push(...students);
-        sortStudentsAlphabetically(existing.students);
+        existing.students = sortStudentsAlphabetically([...(existing.students || []), ...students]);
       } else {
-        sortStudentsAlphabetically(students);
-        sharedMadrasahData.masterClasses.push({ id: 'mc_' + Date.now(), name: cname, students });
+        sharedMadrasahData.masterClasses.push({ id: 'mc_' + Date.now(), name: cname, students: sortStudentsAlphabetically(students) });
       }
       await callServerApi({ action: 'admin_save_shared', token: currentSession.token, masterClasses: sharedMadrasahData.masterClasses });
       closeModal('masterClassModal');
@@ -6508,8 +6502,10 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
           clsObj.students.push({ id: 'mst_' + Date.now() + '_' + i, name: sname, nis: snis });
           count++;
         }
-        sharedMadrasahData.masterClasses = Array.from(classMap.values());
-        sharedMadrasahData.masterClasses.forEach(c => sortStudentsAlphabetically(c.students));
+        sharedMadrasahData.masterClasses = Array.from(classMap.values()).map(c => ({
+          ...c,
+          students: sortStudentsAlphabetically(c.students || [])
+        }));
         await callServerApi({ action: 'admin_save_shared', token: currentSession.token, masterClasses: sharedMadrasahData.masterClasses });
         renderAdminPanel();
         alert(`Berhasil mengimpor ${count} siswa ke Master Data Madrasah!`);
@@ -6560,8 +6556,10 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
       const sname = prompt(`Masukkan Nama Lengkap Siswa baru untuk ${mc.name}:`);
       if (!sname || !sname.trim()) return;
       const snisn = prompt(`Masukkan NISN untuk ${sname.trim()} (opsional):`) || '';
-      mc.students.push({ id: 'mst_' + Date.now(), name: sname.trim(), nis: snisn.trim() });
-      sortStudentsAlphabetically(mc.students);
+      mc.students = sortStudentsAlphabetically([
+        ...(mc.students || []),
+        { id: 'mst_' + Date.now(), name: sname.trim(), nis: snisn.trim() }
+      ]);
       await callServerApi({ action: 'admin_save_shared', token: currentSession.token, masterClasses: sharedMadrasahData.masterClasses });
       renderAdminPanel();
     }
@@ -6933,45 +6931,6 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
       doc.save(`PODIUM_Nilai_${built.mc.name}.pdf`);
     }
 
-    function exportSingleRaporPDF(stId) {
-      const b = getActiveClassBundle(); if (!b) return;
-      const st = (b.mc.students || []).find(s => s.id === stId); if (!st) return;
-      const sd = b.rec.studentData[st.id] || {};
-      const attTot = getStudentAttendanceTotals(b.rec, st.id);
-      const sc = computeStudentGrade(sd, b.rec);
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      const subLbl = b.subjectLabel || userWorkspace.subject || '-';
-      const y = drawPdfKopHeader(doc, 'LAPORAN CAPAIAN HASIL BELAJAR SISWA', `Kelas: ${b.mc.name} | Mapel: ${subLbl}`);
-      doc.setFont('times', 'normal'); doc.setFontSize(12);
-      doc.text(`Nama Siswa : ${st.name} (${st.nis || '-'})`, 40, y + 2);
-      doc.autoTable({
-        startY: y + 8,
-        margin: { top: 40, left: 40, bottom: 30, right: 30 },
-        head: [['Komponen', 'Nilai / Keterangan']],
-        body: [
-          ['Mata Pelajaran', subLbl],
-          ['Rata-rata Tugas', sc.avgTask],
-          ['Nilai UAS', sc.effUas],
-          ['Nilai Akhir Mata Pelajaran', sc.finalScore],
-          ['Kegiatan Ekstrakurikuler', getStudentEkskulRaporSummary(st.id) || '-'],
-          ['Kehadiran (H/S/I/A)', `${attTot.hadir} / ${attTot.sakit} / ${attTot.izin} / ${attTot.alpa}`],
-          ['Catatan Guru', sd.raporNote || '-']
-        ],
-        styles: { font: 'times', fontSize: 12, textColor: [0, 0, 0], lineColor: [0, 0, 0] },
-        headStyles: { font: 'times', fontSize: 12, textColor: [0, 0, 0], fillColor: [230, 230, 230] }
-      });
-      drawPdfSignature(doc);
-      doc.save(`Rapor_${st.name.replace(/\s+/g, '_')}.pdf`);
-    }
-
-    function exportAllClassRaporPDF() {
-      const b = getActiveClassBundle();
-      if (!b || !b.mc.students?.length) return;
-      exportActiveClassPDF({
-        taskDetails: false, avgTask: true, uas: true, remedial: false, finalScore: true, ekskul: true, attendance: true, statusKkm: true
-      });
-    }
 
     function exportJournalToExcel() {
       const p = userWorkspace.periods[getPeriodKey()] || { journals: [] };
