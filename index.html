@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#064e3b" />
+  <meta name="theme-color" content="#1e1b4b" />
   <title>PODIUM - Portal Database dan Informasi Utama Madrasah</title>
 
   <!-- CDN Tailwind CSS & Pustaka Pendukung -->
@@ -17,16 +17,42 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
       margin: 0; padding: 0;
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      letter-spacing: -0.011em;
       background-color: #f8fafc;
       color: #0f172a;
       line-height: 1.5;
       -webkit-tap-highlight-color: transparent;
+    }
+
+    h1, h2, h3, .font-extrabold, .font-bold {
+      letter-spacing: -0.02em;
+    }
+
+    code, pre, .font-mono, input[type="password"] {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    table td, table th {
+      font-variant-numeric: tabular-nums;
+    }
+
+    header, aside {
+      backdrop-filter: blur(8px);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #4f46e5 !important;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
     }
 
     .hidden { display: none !important; }
@@ -3853,14 +3879,17 @@ function handleApiAction_(body) {
       ['grades', 'attendance'].forEach(t => {
         el('panel-' + t)?.classList.toggle('hidden', t !== currentClassSubTab);
         const btn = el('subtab-' + t);
-if (btn) {
-        btn.className = t === currentClassSubTab
-          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-800 shadow-2xs'
-          : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600';
-      }
-    });
-    renderActiveClassContent();
-  }
+        if (btn) {
+          btn.className = t === currentClassSubTab
+            ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-800 shadow-2xs'
+            : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600';
+        }
+      });
+      renderActiveClassContent();
+    }
+      });
+      renderActiveClassContent();
+    }
 
     function getActiveClassBundle() {
       ensurePeriodData();
@@ -4946,7 +4975,7 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
       .no-print-bar {
         width: 21cm;
         margin: 0 auto 14px auto;
-        background: #064e3b;
+        background: #1e1b4b;
         color: #ffffff;
         padding: 10px 16px;
         border-radius: 12px;
@@ -4958,7 +4987,7 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
       }
       .no-print-bar button {
         background: #f59e0b;
-        color: #064e3b;
+        color: #1e1b4b;
         border: none;
         padding: 7px 14px;
         border-radius: 8px;
@@ -7420,6 +7449,7 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
           syncAllFromServer(false, true);
         }
       });
+    })();
   </script>
 </body>
 </html>
