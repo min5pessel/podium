@@ -471,7 +471,6 @@
                 <div class="inline-flex bg-slate-100 p-1 rounded-xl flex-wrap">
                   <button type="button" onclick="switchClassSubTab('grades')" id="subtab-grades" class="px-3 py-1.5 rounded-lg text-xs font-semibold">Daftar Nilai</button>
                   <button type="button" onclick="switchClassSubTab('attendance')" id="subtab-attendance" class="px-3 py-1.5 rounded-lg text-xs font-semibold">Absensi</button>
-                  <button type="button" onclick="switchClassSubTab('rapor')" id="subtab-rapor" class="px-3 py-1.5 rounded-lg text-xs font-semibold">Nilai Rapor (+ Ekskul)</button>
                 </div>
                 <input type="text" id="studentSearchInput" oninput="renderActiveClassContent()" placeholder="Cari nama / NISN..." class="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl w-44" />
               </div>
@@ -565,40 +564,6 @@
                   </thead>
                   <tbody id="attendanceTableBody" class="divide-y divide-slate-100"></tbody>
                 </table>
-              </div>
-            </div>
-
-            <!-- Sub-panel: Nilai Rapor (Otomatis menampilkan Nilai Ekstrakurikuler siswa) -->
-            <div id="panel-rapor" class="hidden space-y-4">
-              <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
-                <div class="flex flex-wrap items-center gap-3">
-                  <label class="text-xs font-semibold text-slate-700">KKTP / KKM:
-                    <input type="number" id="classKkmInput" min="0" max="100" value="75" onchange="updateClassKkm(this.value)" class="w-16 text-center py-1 px-2 ml-1 text-xs font-bold border border-indigo-200 rounded-lg bg-indigo-50/50 text-indigo-900" />
-                  </label>
-                  <span id="raporWeightInfoText" class="text-xs font-semibold text-indigo-800 bg-indigo-50 px-2.5 py-1 rounded-lg">Bobot: Tugas 60% • UAS 40%</span>
-                </div>
-                <button type="button" onclick="exportAllClassRaporPDF()" class="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl">Cetak Semua Rapor Kelas (PDF)</button>
-              </div>
-              <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-                <div class="overflow-x-auto custom-scrollbar">
-                  <table class="w-full text-left border-collapse text-xs">
-                    <thead class="bg-slate-100 text-slate-700 border-b border-slate-200">
-                      <tr>
-                        <th class="py-3 px-3 font-semibold w-10">No</th>
-                        <th class="py-3 px-3 font-semibold min-w-[150px]">Siswa & NISN</th>
-                        <th id="raporThAvgTask" class="py-3 px-2 font-semibold text-center">Rata Tugas</th>
-                        <th id="raporThUas" class="py-3 px-2 font-semibold text-center">UAS</th>
-                        <th class="py-3 px-2 font-semibold text-center bg-indigo-50">Nilai Akhir</th>
-                        <th class="py-3 px-2 font-semibold text-center">Predikat</th>
-                        <th class="py-3 px-3 font-semibold min-w-[160px]">Nilai Ekstrakurikuler</th>
-                        <th class="py-3 px-2 font-semibold text-center">H/S/I/A</th>
-                        <th class="py-3 px-3 font-semibold min-w-[170px]">Catatan Guru</th>
-                        <th class="py-3 px-3 font-semibold text-right">Cetak</th>
-                      </tr>
-                    </thead>
-                    <tbody id="raporTableBody" class="divide-y divide-slate-100"></tbody>
-                  </table>
-                </div>
               </div>
             </div>
           </div>
@@ -3880,8 +3845,9 @@ function handleApiAction_(body) {
     }
 
     function switchClassSubTab(tab) {
+      if (tab === 'rapor') tab = 'grades';
       currentClassSubTab = tab;
-      ['grades', 'attendance', 'rapor'].forEach(t => {
+      ['grades', 'attendance'].forEach(t => {
         el('panel-' + t)?.classList.toggle('hidden', t !== tab);
         const btn = el('subtab-' + t);
         if (btn) {
@@ -4035,32 +4001,7 @@ function handleApiAction_(body) {
             <td class="py-2.5 px-3 text-right"><button type="button" onclick="resetAtt('${st.id}')" class="text-rose-600">Reset</button></td>
           </tr>`;
         }).join(''));
-      } else if (currentClassSubTab === 'rapor') {
-        if (el('classKkmInput')) el('classKkmInput').value = rec.kkm || 75;
-        setText('raporWeightInfoText', `Bobot: Tugas ${rec.taskWeight}% • UAS ${rec.uasWeight}%${subjectLabel ? ' • ' + subjectLabel : ''}`);
-        setText('raporThAvgTask', `Rata Tugas (${rec.taskWeight}%)`);
-        setText('raporThUas', `UAS (${rec.uasWeight}%)`);
 
-        setHtml('raporTableBody', students.map((st, idx) => {
-          const sd = rec.studentData[st.id] || {};
-          const attTot = getStudentAttendanceTotals(rec, st.id);
-          const sc = computeStudentGrade(sd, rec);
-          const pred = sc.finalNum >= 90 ? 'A' : sc.finalNum >= 80 ? 'B' : sc.finalNum >= 70 ? 'C' : 'D';
-          const ekskulSummary = getStudentEkskulRaporSummary(st.id);
-          return `<tr>
-            <td class="py-2.5 px-3 text-slate-400">${idx + 1}</td>
-            <td class="py-2.5 px-3"><p class="font-bold">${escapeHtml(st.name)}</p><p class="text-[10px] text-slate-400">${escapeHtml(st.nis || '-')}</p></td>
-            <td class="py-2.5 px-2 text-center">${sc.avgTask}</td>
-            <td class="py-2.5 px-2 text-center">${sc.effUas}</td>
-            <td class="py-2.5 px-2 text-center font-extrabold bg-indigo-50 text-indigo-900">${sc.finalScore}</td>
-            <td class="py-2.5 px-2 text-center font-bold">${pred}</td>
-            <td class="py-2.5 px-3 text-[11px] font-semibold text-indigo-800">${escapeHtml(ekskulSummary || '-')}</td>
-            <td class="py-2.5 px-2 text-center">${attTot.hadir}/${attTot.sakit}/${attTot.izin}/${attTot.alpa}</td>
-            <td class="p-1.5"><input type="text" value="${escapeHtml(sd.raporNote || '')}" onchange="setRaporNote('${st.id}',this.value)" placeholder="Catatan guru..." class="w-full px-2 py-1 text-xs border rounded-lg" /></td>
-            <td class="py-2.5 px-3 text-right"><button type="button" onclick="exportSingleRaporPDF('${st.id}')" class="bg-rose-50 text-rose-700 font-bold px-2.5 py-1 rounded-lg">PDF</button></td>
-          </tr>`;
-        }).join(''));
-      }
       refreshIconsSafe();
     }
 
@@ -6988,37 +6929,7 @@ function adminSortMasterClassStudents(direction = 'asc') {
       doc.save(`PODIUM_Nilai_${built.mc.name}.pdf`);
     }
 
-    function exportSingleRaporPDF(stId) {
-      const b = getActiveClassBundle(); if (!b) return;
-      const st = (b.mc.students || []).find(s => s.id === stId); if (!st) return;
-      const sd = b.rec.studentData[st.id] || {};
-      const attTot = getStudentAttendanceTotals(b.rec, st.id);
-      const sc = computeStudentGrade(sd, b.rec);
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      const subLbl = b.subjectLabel || userWorkspace.subject || '-';
-      const y = drawPdfKopHeader(doc, 'LAPORAN CAPAIAN HASIL BELAJAR SISWA', `Kelas: ${b.mc.name} | Mapel: ${subLbl}`);
-      doc.setFont('times', 'normal'); doc.setFontSize(12);
-      doc.text(`Nama Siswa : ${st.name} (${st.nis || '-'})`, 40, y + 2);
-      doc.autoTable({
-        startY: y + 8,
-        margin: { top: 40, left: 40, bottom: 30, right: 30 },
-        head: [['Komponen', 'Nilai / Keterangan']],
-        body: [
-          ['Mata Pelajaran', subLbl],
-          ['Rata-rata Tugas', sc.avgTask],
-          ['Nilai UAS', sc.effUas],
-          ['Nilai Akhir Mata Pelajaran', sc.finalScore],
-          ['Kegiatan Ekstrakurikuler', getStudentEkskulRaporSummary(st.id) || '-'],
-          ['Kehadiran (H/S/I/A)', `${attTot.hadir} / ${attTot.sakit} / ${attTot.izin} / ${attTot.alpa}`],
-          ['Catatan Guru', sd.raporNote || '-']
-        ],
-        styles: { font: 'times', fontSize: 12, textColor: [0, 0, 0], lineColor: [0, 0, 0] },
-        headStyles: { font: 'times', fontSize: 12, textColor: [0, 0, 0], fillColor: [230, 230, 230] }
-      });
-      drawPdfSignature(doc);
-      doc.save(`Rapor_${st.name.replace(/\s+/g, '_')}.pdf`);
-    }
+
 
     function exportAllClassRaporPDF() {
       const b = getActiveClassBundle();
