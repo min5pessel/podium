@@ -426,7 +426,7 @@
         </section>
 
         <!-- ================================================================= -->
-        <!-- HALAMAN 2: MANAJEMEN KELAS (DAFTAR NILAI, ABSENSI BULANAN & RAPOR) -->
+        <!-- HALAMAN 2: MANAJEMEN KELAS (DAFTAR NILAI & ABSENSI BULANAN) -->
         <!-- ================================================================= -->
         <section id="view-reguler" class="hidden space-y-5">
           <!-- 2 Kotak Dropdown: 1. Pilih Kelas, 2. Pilih Mata Pelajaran (Kelas sama bisa dipilih berkali-kali) -->
@@ -546,7 +546,7 @@
                   </select>
                   <span id="attendanceMonthSummaryBadge" class="text-xs font-semibold text-indigo-800 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-lg">Bulan Aktif</span>
                 </div>
-                <span class="text-[11px] text-slate-500">Setiap bulan memiliki rekap absensi tersendiri & otomatis terakumulasi ke Rapor.</span>
+                <span class="text-[11px] text-slate-500">Setiap bulan memiliki rekap absensi tersendiri.</span>
               </div>
               <div class="overflow-x-auto custom-scrollbar">
                 <table class="w-full text-left border-collapse text-xs">
@@ -3845,8 +3845,7 @@ function handleApiAction_(body) {
     }
 
     function switchClassSubTab(tab) {
-      if (tab === 'rapor') tab = 'grades';
-      currentClassSubTab = tab;
+      currentClassSubTab = (tab === 'attendance' ? 'attendance' : 'grades');
       ['grades', 'attendance'].forEach(t => {
         el('panel-' + t)?.classList.toggle('hidden', t !== tab);
         const btn = el('subtab-' + t);
@@ -4001,7 +4000,32 @@ function handleApiAction_(body) {
             <td class="py-2.5 px-3 text-right"><button type="button" onclick="resetAtt('${st.id}')" class="text-rose-600">Reset</button></td>
           </tr>`;
         }).join(''));
+      } else if (currentClassSubTab === 'rapor') {
+        if (el('classKkmInput')) el('classKkmInput').value = rec.kkm || 75;
+        setText('raporWeightInfoText', `Bobot: Tugas ${rec.taskWeight}% • UAS ${rec.uasWeight}%${subjectLabel ? ' • ' + subjectLabel : ''}`);
+        setText('raporThAvgTask', `Rata Tugas (${rec.taskWeight}%)`);
+        setText('raporThUas', `UAS (${rec.uasWeight}%)`);
 
+        setHtml('raporTableBody', students.map((st, idx) => {
+          const sd = rec.studentData[st.id] || {};
+          const attTot = getStudentAttendanceTotals(rec, st.id);
+          const sc = computeStudentGrade(sd, rec);
+          const pred = sc.finalNum >= 90 ? 'A' : sc.finalNum >= 80 ? 'B' : sc.finalNum >= 70 ? 'C' : 'D';
+          const ekskulSummary = getStudentEkskulRaporSummary(st.id);
+          return `<tr>
+            <td class="py-2.5 px-3 text-slate-400">${idx + 1}</td>
+            <td class="py-2.5 px-3"><p class="font-bold">${escapeHtml(st.name)}</p><p class="text-[10px] text-slate-400">${escapeHtml(st.nis || '-')}</p></td>
+            <td class="py-2.5 px-2 text-center">${sc.avgTask}</td>
+            <td class="py-2.5 px-2 text-center">${sc.effUas}</td>
+            <td class="py-2.5 px-2 text-center font-extrabold bg-indigo-50 text-indigo-900">${sc.finalScore}</td>
+            <td class="py-2.5 px-2 text-center font-bold">${pred}</td>
+            <td class="py-2.5 px-3 text-[11px] font-semibold text-indigo-800">${escapeHtml(ekskulSummary || '-')}</td>
+            <td class="py-2.5 px-2 text-center">${attTot.hadir}/${attTot.sakit}/${attTot.izin}/${attTot.alpa}</td>
+            <td class="p-1.5"><input type="text" value="${escapeHtml(sd.raporNote || '')}" onchange="setRaporNote('${st.id}',this.value)" placeholder="Catatan guru..." class="w-full px-2 py-1 text-xs border rounded-lg" /></td>
+            <td class="py-2.5 px-3 text-right"><button type="button" onclick="exportSingleRaporPDF('${st.id}')" class="bg-rose-50 text-rose-700 font-bold px-2.5 py-1 rounded-lg">PDF</button></td>
+          </tr>`;
+        }).join(''));
+      }
       refreshIconsSafe();
     }
 
@@ -6929,7 +6953,37 @@ function adminSortMasterClassStudents(direction = 'asc') {
       doc.save(`PODIUM_Nilai_${built.mc.name}.pdf`);
     }
 
-
+    function exportSingleRaporPDF(stId) {
+      const b = getActiveClassBundle(); if (!b) return;
+      const st = (b.mc.students || []).find(s => s.id === stId); if (!st) return;
+      const sd = b.rec.studentData[st.id] || {};
+      const attTot = getStudentAttendanceTotals(b.rec, st.id);
+      const sc = computeStudentGrade(sd, b.rec);
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const subLbl = b.subjectLabel || userWorkspace.subject || '-';
+      const y = drawPdfKopHeader(doc, 'LAPORAN CAPAIAN HASIL BELAJAR SISWA', `Kelas: ${b.mc.name} | Mapel: ${subLbl}`);
+      doc.setFont('times', 'normal'); doc.setFontSize(12);
+      doc.text(`Nama Siswa : ${st.name} (${st.nis || '-'})`, 40, y + 2);
+      doc.autoTable({
+        startY: y + 8,
+        margin: { top: 40, left: 40, bottom: 30, right: 30 },
+        head: [['Komponen', 'Nilai / Keterangan']],
+        body: [
+          ['Mata Pelajaran', subLbl],
+          ['Rata-rata Tugas', sc.avgTask],
+          ['Nilai UAS', sc.effUas],
+          ['Nilai Akhir Mata Pelajaran', sc.finalScore],
+          ['Kegiatan Ekstrakurikuler', getStudentEkskulRaporSummary(st.id) || '-'],
+          ['Kehadiran (H/S/I/A)', `${attTot.hadir} / ${attTot.sakit} / ${attTot.izin} / ${attTot.alpa}`],
+          ['Catatan Guru', sd.raporNote || '-']
+        ],
+        styles: { font: 'times', fontSize: 12, textColor: [0, 0, 0], lineColor: [0, 0, 0] },
+        headStyles: { font: 'times', fontSize: 12, textColor: [0, 0, 0], fillColor: [230, 230, 230] }
+      });
+      drawPdfSignature(doc);
+      doc.save(`Rapor_${st.name.replace(/\s+/g, '_')}.pdf`);
+    }
 
     function exportAllClassRaporPDF() {
       const b = getActiveClassBundle();
