@@ -1382,6 +1382,7 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                   <input type="text" id="adminMasterStudentSearch" oninput="renderAdminSelectedClassStudents()" placeholder="Cari nama / NISN siswa..." class="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-xl w-48" />
+                  <button type="button" onclick="adminSortMasterClassStudents('asc')" class="bg-white hover:bg-indigo-100 text-indigo-900 border border-indigo-300 text-xs font-bold px-3 py-1.5 rounded-xl">Urutkan A–Z</button>
                   <button type="button" onclick="adminAddSingleStudentToMasterClass()" class="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-1.5 rounded-xl">+ Tambah Siswa</button>
                   <button type="button" onclick="adminSelectedMasterClassId=null;renderAdminPanel()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2.5 py-1.5 rounded-xl">Tutup</button>
                 </div>
@@ -6564,6 +6565,21 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
       renderAdminPanel();
     }
 
+    function sortStudentsAlphabetically(students = [], direction = 'asc') {
+  const factor = direction === 'desc' ? -1 : 1;
+  return [...students].sort((a, b) =>
+    String(a?.name || '').localeCompare(String(b?.name || ''), 'id', { sensitivity: 'base' }) * factor
+  );
+}
+
+function adminSortMasterClassStudents(direction = 'asc') {
+  const cls = (sharedMadrasahData.masterClasses || []).find(c => c.id === adminSelectedMasterClassId);
+  if (!cls) return;
+  cls.students = sortStudentsAlphabetically(cls.students || [], direction);
+  renderAdminSelectedClassStudents();
+  if (typeof saveSharedMadrasahData === 'function') saveSharedMadrasahData();
+}
+    
     function renderAdminSelectedClassStudents() {
       const box = el('adminSelectedMasterClassDetail');
       if (!box) return;
