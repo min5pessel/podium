@@ -149,7 +149,7 @@
               </button>
             </div>
           </div>
-          <p class="text-[10px] text-slate-500">Akun pertama yang didaftarkan pada server baru otomatis menjadi <b>Super Admin</b>. Akun berikutnya otomatis terdaftar sebagai <b>Guru</b> (peran Pegawai TU / Penjaga Madrasah, Co-Admin, atau Kepala Madrasah dapat diatur oleh Super Admin).</p>
+          <p class="text-[10px] text-slate-500">Akun pertama yang didaftarkan pada server baru otomatis menjadi <b>Super Admin</b>. Akun berikutnya otomatis terdaftar sebagai <b>Guru</b>.</p>
           <button type="submit" id="btnRegisterSubmit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm py-2.5 rounded-xl shadow-md transition">
             Daftar & Masuk
           </button>
@@ -824,11 +824,11 @@
                         <div>Kepala Madrasah</div>
                         <div style="height:56px;"></div>
                         <div style="font-weight:bold;text-decoration:underline;">Irhamur Kudra, S.Ag</div>
-                        <div style="font-weight:bold;">NIP. 197208172007011021</div>
+                        <div style="font-weight:bold;">NIP. 197207182007011021</div>
                       </td>
                       <td style="width:48%;vertical-align:top;padding-left:16px;">
                         <div class="flex items-center gap-1">
-                          <input type="text" id="lckbSignPlace" oninput="updateLckbMeta('signPlace', this.value)" placeholder="Tempat (mis. Pasar Baru)" class="w-32 border-b border-dashed border-slate-400 bg-indigo-50/40 px-1 focus:outline-none" style="font-family:'Times New Roman',Times,serif;font-size:11pt;" />,
+                          <input type="text" id="lckbSignPlace" oninput="updateLckbMeta('signPlace', this.value)" value="Pasar Baru" placeholder="Pasar Baru" class="w-32 border-b border-dashed border-slate-400 bg-indigo-50/40 px-1 focus:outline-none" style="font-family:'Times New Roman',Times,serif;font-size:11pt;" />,
                           <input type="text" id="lckbSignDate" oninput="updateLckbMeta('signDate', this.value)" placeholder="Tanggal (mis. 30 November 2026)" class="w-44 border-b border-dashed border-slate-400 bg-indigo-50/40 px-1 focus:outline-none" style="font-family:'Times New Roman',Times,serif;font-size:11pt;" />
                         </div>
                         <div class="mt-0.5">
@@ -1543,13 +1543,11 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Kategori Kalender</label>
-            <select onchange="adminSetUserRole('${u.username}', this.value)" class="border rounded-lg px-2 py-1 text-xs bg-white font-semibold">
-              <option value="guru" ${u.role === 'guru' ? 'selected' : ''}>Guru</option>
-              <option value="pegawai_tu" ${u.role === 'pegawai_tu' ? 'selected' : ''}>Pegawai (TU)</option>
-              <option value="penjaga_madrasah" ${u.role === 'penjaga_madrasah' ? 'selected' : ''}>Pegawai (Penjaga Madrasah)</option>
-              <option value="coadmin" ${u.role === 'coadmin' ? 'selected' : ''}>Co-Admin (Tim Humas)</option>
-              <option value="kepala_madrasah" ${u.role === 'kepala_madrasah' ? 'selected' : ''}>Kepala Madrasah</option>
-              <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Super Admin</option>
+            <select id="annTypeSelect" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs bg-white">
+              <option value="pengumuman">Pengumuman Umum</option>
+              <option value="kegiatan">Kegiatan Madrasah</option>
+              <option value="libur">Hari Libur (Pengurang Minggu Efektif)</option>
+              <option value="ujian">Ujian / Asesmen Madrasah</option>
             </select>
           </div>
         </div>
@@ -2935,8 +2933,6 @@ function handleApiAction_(body) {
       if (role === 'admin') return 'Super Admin';
       if (role === 'coadmin') return 'Co-Admin (Tim Humas)';
       if (role === 'kepala_madrasah') return 'Kepala Madrasah';
-      if (role === 'pegawai_tu') return 'Pegawai (TU)';
-      if (role === 'penjaga_madrasah') return 'Pegawai (Penjaga Madrasah)';
       return 'Guru';
     }
 
@@ -5762,6 +5758,10 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
     function updateLckbMeta(field, val) {
       const { rec } = ensureLckbData();
       rec[field] = val;
+      if (field === 'nama') {
+        rec.signName = val;
+        if (el('lckbSignName')) el('lckbSignName').value = val;
+      }
       saveUserWorkspace();
     }
 
@@ -5770,10 +5770,10 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
       if (el('lckbNama')) el('lckbNama').value = rec.nama || '';
       if (el('lckbJabatan')) el('lckbJabatan').value = rec.jabatan || '';
       if (el('lckbUnitKerja')) el('lckbUnitKerja').value = rec.unitKerja || '';
-      if (el('lckbSignPlace')) el('lckbSignPlace').value = rec.signPlace || '';
+      if (el('lckbSignPlace')) el('lckbSignPlace').value = rec.signPlace || 'Pasar Baru';
       if (el('lckbSignDate')) el('lckbSignDate').value = rec.signDate || '';
       if (el('lckbSignJabatan')) el('lckbSignJabatan').value = rec.signJabatan || '';
-      if (el('lckbSignName')) el('lckbSignName').value = rec.signName || '';
+      if (el('lckbSignName')) el('lckbSignName').value = rec.signName || rec.nama || '';
       if (el('lckbSignNip')) el('lckbSignNip').value = rec.signNip || '';
 
       setHtml('lckbTableBody', (rec.rows || []).map((row, idx) => {
@@ -5832,21 +5832,31 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
         });
       }
 
-      // Reset template LCKB kembali kosong (12 baris kosong standar)
+      // Reset template LCKB: gunakan acuan uraian tugas jika pernah disimpan
       rec.nama = '';
       rec.jabatan = '';
       rec.unitKerja = '';
-      rec.signPlace = '';
+      rec.signPlace = 'Pasar Baru';
       rec.signDate = '';
       rec.signJabatan = '';
       rec.signName = '';
       rec.signNip = '';
-      rec.rows = Array.from({ length: 12 }, (_, i) => ({
-        id: 'lckb_' + i + '_' + Date.now(),
-        uraian: '',
-        volume: '1',
-        bukti: ''
-      }));
+      const hasSavedDefaults = Array.isArray(ld.defaultTaskDescriptions) && ld.defaultTaskDescriptions.some(u => (u || '').trim());
+      if (hasSavedDefaults) {
+        rec.rows = ld.defaultTaskDescriptions.map((uraian, i) => ({
+          id: 'lckb_' + i + '_' + Date.now(),
+          uraian: uraian || '',
+          volume: '1',
+          bukti: ''
+        }));
+      } else {
+        rec.rows = Array.from({ length: 12 }, (_, i) => ({
+          id: 'lckb_' + i + '_' + Date.now(),
+          uraian: '',
+          volume: '1',
+          bukti: ''
+        }));
+      }
 
       saveUserWorkspace(true);
       renderLckbView();
@@ -5989,9 +5999,9 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
 
     function saveCurrentLckbAsDefaultTemplate() {
       const { ld, rec } = ensureLckbData();
-      ld.defaultTaskDescriptions = rec.rows.map(x => x.uraian || '');
-      saveUserWorkspace();
-      alert('Daftar Uraian Tugas/Kegiatan berhasil disimpan! Bulan-bulan berikutnya akan otomatis mengikuti daftar ini (tetap bisa diedit, ditambah, atau dihapus).');
+      ld.defaultTaskDescriptions = (rec.rows || []).map(x => x.uraian || '');
+      saveUserWorkspace(true);
+      alert('Daftar Uraian Tugas/Kegiatan berhasil disimpan sebagai acuan! Saat Anda klik "Buat LCKB Baru" atau berpindah bulan baru, uraian tugas ini akan otomatis muncul (dan tetap bisa diedit, ditambah, atau dihapus).');
     }
 
     function addLckbRow() {
@@ -6027,7 +6037,7 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
           <td style="border:1px solid #000;padding:4px;vertical-align:top;">${escapeHtml(r.bukti || '').replace(/\n/g, '<br>')}</td>
         </tr>`).join('');
 
-      const signPlace = (rec.signPlace || '').trim();
+      const signPlace = (rec.signPlace || 'Pasar Baru').trim();
       const signDate = (rec.signDate || '').trim();
       const placeDateLine = (signPlace && signDate) ? `${signPlace}, ${signDate}` : (signPlace || signDate);
 
@@ -6069,7 +6079,7 @@ ${freeReqPromptPart}Gunakan tag HTML bersih (Times New Roman 12pt, <table border
                 <div>Kepala Madrasah</div>
                 <div style="height:54px;"></div>
                 <div style="font-weight:bold;text-decoration:underline;">Irhamur Kudra, S.Ag</div>
-                <div style="font-weight:bold;">NIP. 197208172007011021</div>
+                <div style="font-weight:bold;">NIP. 197207182007011021</div>
               </td>
               <td style="width:45%;vertical-align:top;">
                 <div>${escapeHtml(placeDateLine)}</div>
